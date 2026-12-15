@@ -1,0 +1,68 @@
+TBDb v0.5.9 — MAPA DE MESA (VISTA DE CIMA)
+==========================================
+
+                  LADO NORTE DA MESA
++--------------------------------+ +--------------------------------+
+| JOGADOR WHITE                  | | JOGADOR BLUE                   |
+| [MAPAS] [DECK] [DESCARTE]       | |       [DESCARTE] [DECK] [MAPAS]|
+| [TERRENO ATIVO / INVENTARIO]    | |    [INVENTARIO / TERRENO ATIVO]|
+|                                | |                                |
+|         TRILHA 5 x 4           | |          TRILHA 5 x 4          |
+|   [01][02][03][04][05]         | |        [01][02][03][04][05]    |
+|   [06][07][08][09][10]         | |        [06][07][08][09][10]    |
+|   [11][12][13][14][15]         | |        [11][12][13][14][15]    |
+|   [16][17][18][19][20]         | |        [16][17][18][19][20]    |
+|                                | |                                |
+|        [CAMPO / TORRES]        | |        [CAMPO / TORRES]        |
+|        [CARTAS DA MAO]         | |        [CARTAS DA MAO]         |
++--------------------------------+ +--------------------------------+
+
+                          CENTRO COMPARTILHADO
++--------------------------------------------------------------------+
+|                LOJA CENTRAL DE TORRES — 5 OFERTAS                  |
+|       [T1]          [T2]          [T3]          [T4]          [T5]  |
+|                                                                    |
+|      MAPAS — 3 ESPACOS                 TERRENOS — 3 OFERTAS        |
+|        [M1] [M2] [M3]                    [R1] [R2] [R3]            |
+|                                                                    |
+| Todas as ofertas centrais são visíveis aos quatro jogadores.       |
++--------------------------------------------------------------------+
+
++--------------------------------+ +--------------------------------+
+| JOGADOR RED                    | | JOGADOR BROWN                  |
+| [MAPAS] [DECK] [DESCARTE]       | |       [DESCARTE] [DECK] [MAPAS]|
+| [TERRENO ATIVO / INVENTARIO]    | |    [INVENTARIO / TERRENO ATIVO]|
+|                                | |                                |
+|         TRILHA 5 x 4           | |          TRILHA 5 x 4          |
+|   [01][02][03][04][05]         | |        [01][02][03][04][05]    |
+|   [06][07][08][09][10]         | |        [06][07][08][09][10]    |
+|   [11][12][13][14][15]         | |        [11][12][13][14][15]    |
+|   [16][17][18][19][20]         | |        [16][17][18][19][20]    |
+|                                | |                                |
+|        [CAMPO / TORRES]        | |        [CAMPO / TORRES]        |
+|        [CARTAS DA MAO]         | |        [CARTAS DA MAO]         |
++--------------------------------+ +--------------------------------+
+
+                  LADO SUL DA MESA
+
+LEGENDA / INTERACAO
+-------------------
+- Mão: arraste uma carta para CAMPO, para uma casa da TRILHA ou para o
+  trilho ASCII de ações (descarte, evolução e recursos).
+- Loja de torres: arraste a oferta para CAMPO para comprar; arraste para
+  DESCARTE para remover pagando o mesmo custo.
+- Loja de terrenos: arraste uma das três ofertas para o INVENTARIO de
+  terrenos do seu quadrante. Cada jogador equipa somente um terreno.
+- Inventário de terreno: arraste uma carta para TERRENO ATIVO; arraste o
+  terreno equipado de volta ao inventário para retirar ou trocar.
+- Loja de mapas: arraste para o INVENTARIO DE MAPAS; do inventário para o
+  segundo espaço de mapa. O primeiro espaço é o mapa inicial.
+- DECK: clique para inspecionar a ordem inteira de compra, próxima carta,
+  mão, campo, descarte, fila de inimigos, trilha, mapas e terrenos.
+- DESCARTE: clique para abrir o mesmo inventário completo do proprietário.
+
+Apenas cinco botões de fase permanecem no HUD principal:
+  01 RESOLVER DANO | 02 GERAR MOEDAS | 03 FECHAR CAIXA
+  04 MOVER INIMIGOS | 05 FINALIZAR TURNO
+
+VISUAIS e ADMIN são ferramentas de teste/gestao, não ações normais de turno.
