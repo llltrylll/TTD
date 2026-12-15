@@ -1,9 +1,14 @@
-# Testes locais do TBDb
+# Testes TBDb v0.5.10
 
-Execute a partir da pasta raiz do pacote, com LuaTeX/texlua disponível:
+Executar da raiz do pacote:
 
-- `texlua Tests/check_syntax.lua Global_TBDb_normal_v0.5.8.lua`
-- `texlua Tests/test_engine_v058.lua Global_TBDb_normal_v0.5.8.lua`
-- `texlua Tests/test_tts_mock_v058.lua Global_TBDb_normal_v0.5.8.lua`
+```text
+texlua Tests/check_syntax.lua Global.lua
+texlua Tests/test_engine_v0510.lua Global.lua
+texlua Tests/test_tts_mock_v0510.lua Global.lua
+python Tests/validate_ui_xml_v0510.py Global.lua
+```
 
-O último arquivo simula funções da API do TTS para validar callbacks, posições e estado. Não substitui teste no cliente real do Tabletop Simulator.
+O mock simula quatro assentos com orientações diferentes. Verifica Campo 3×10, Trilha 20, os cinco depósitos, drop para o Cemitério e Campo, lojas centrais, mapas, terrenos, HUD auxiliar e faces de inimigo.
+
+Esses testes não são uma sessão real do TTS.
