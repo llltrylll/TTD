@@ -1,4 +1,5 @@
-dofile('/mnt/data/tbdb_review/Global_TBDb_normal_v0.5.8.lua')
+local SOURCE=arg[1] or 'Global.lua'
+dofile(SOURCE)
 
 local function assert_eq(a,b,msg)
   if a ~= b then error((msg or 'assert failed') .. ': expected ' .. tostring(b) .. ', got ' .. tostring(a)) end
