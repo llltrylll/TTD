@@ -47,6 +47,10 @@ Deck de Inovação, Deck de Invocação e Extras agora têm espaços físicos se
 3. Clique em **Save & Play**.
 4. Os PNGs CustomDeck são byte-idênticos aos da v0.5.8/v0.5.9. Uma mesa já salva deve conservar as URLs; numa mesa nova, envie a folha de faces e o verso ao Cloud Manager e configure as URLs no painel VISUAIS.
 
+## Planta de referência
+
+`Docs/PLANTA_DA_MESA_v0.5.10.png` mostra a distribuição em quadrantes, Campo, Trilha, cinco zonas de apoio e loja central. É uma planta esquemática, não uma captura do cliente TTS.
+
 ## Validação
 
 Executar a partir da raiz do pacote:
