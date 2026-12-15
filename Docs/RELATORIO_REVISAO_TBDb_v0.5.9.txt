@@ -1,0 +1,66 @@
+TBDb v0.5.9 — RELATÓRIO DE ENGENHARIA E VALIDAÇÃO
+==================================================
+
+ESCOPO
+- Reorganização geométrica da mesa para quatro assentos.
+- Lojas centrais compartilhadas, incluindo exatamente três posições de terreno.
+- Trilha compactada em um tabuleiro 5x4 por jogador.
+- Cartas inimigas CustomDeck com ASCII Art e HP dinâmico.
+- HUD de cinco fases e operações de carta por drag-and-drop.
+- Inventário completo e rolável por jogador.
+
+MUDANÇAS VISUAIS
+[OK] Quadrantes: White NW, Blue NE, Red SW, Brown SE no mock de quatro assentos.
+[OK] Os quatro quadrantes usam o handTransform do respectivo assento.
+[OK] Mercado de torres permanece no centro, com cinco ofertas compartilhadas.
+[OK] Mercado de mapas mantém três espaços centrais.
+[OK] Mercado de terrenos mantém três espaços centrais; compra debita apenas o comprador.
+[OK] Terreno ativo: um por jogador; troca devolve o anterior ao inventário privado.
+[OK] Trilha: um objeto de tabuleiro por jogador, 20 casas numeradas, matriz 5x4.
+[OK] Não há 20 blocos vazios separados por jogador.
+[OK] Inimigos são cartas CustomDeck com face ASCII e faixa dinâmica HP/armadura/fila.
+[OK] A seleção do inimigo mantém o hitbox de face inteira.
+[OK] DECK/DESCARTE abrem o inventário do dono, não o do jogador que clicou.
+[OK] Inventário inclui deck/ordem de compra, próxima carta, mão, campo/recursos, descarte, pilha de inimigos, trilha, torres na trilha, mapas e terrenos.
+[OK] O conteúdo do inventário usa VerticalScrollView e altura dinâmica baseada no número de linhas.
+[OK] Barra de ações tem símbolos ASCII: DESC, EVO, MOEDA, COMPRA, CAVEIRA e DANO.
+[OK] HUD principal contém exatamente cinco botões de fase. VISUAIS e ADMIN são utilitários de configuração/teste.
+[OK] Textura de faces preservada da v0.5.8; as 25 faces de inimigo têm índices próprios.
+
+MOTOR
+[OK] Soldier lv1 vs Speed: 4 de dano elimina Speed de 3 HP no primeiro ataque.
+[OK] Soldier lv1 vs Slow: 16 HP reduzidos a 4 HP após três ataques.
+[OK] Dano e HP permanecem no estado do motor; a faixa ASCII/HP é atualizada no render.
+[OK] Terreno: adicionar oferta, selecionar, comprar, inventariar, equipar, gerar renda, fechar fase e devolver ao inventário.
+
+TESTES LOCAIS
+1. Parser Lua: PASS.
+2. Teste do motor: PASS.
+3. TTS mock de quatro jogadores: PASS.
+   - 4 tabuleiros de trilha; 20 casas por tabuleiro.
+   - 15 inimigos distintos na trilha simultânea, com CustomDeck e faixa HP.
+   - Nenhuma colisão AABB entre áreas de jogador e lojas compartilhadas no cenário testado.
+   - Compra de loja, terrenos e mapas por arraste; inventário e equipagem.
+   - Inspeção completa do deck e rolagem do painel.
+   - 5 botões de fase.
+   - 79 objetos físicos simulados no cenário do teste.
+4. Catálogo visual: 25/25 inimigos possuem índice de face ASCII exclusivo.
+5. XML da HUD: parse XML e verificação de IDs únicos.
+
+LIMITES
+- Nenhum teste foi feito dentro do cliente real do Tabletop Simulator.
+- A ausência de sobreposição foi testada com footprints AABB dos objetos conhecidos no mock, não com física/collider do cliente real.
+- O PDF não define catálogo/preços/efeitos de terreno; ofertas são configuráveis pelo administrador.
+- A altura dinâmica e VerticalScrollView seguem a API Custom UI do TTS; devem ser conferidas no cliente.
+- A imagem da folha CustomDeck é a mesma versão usada antes. Não precisa ser reenviada se as URLs salvas continuarem válidas.
+
+ARQUIVOS
+- Global.lua
+- Assets/TBDb_CardFaces_10x10.png
+- Assets/TBDb_CardBack.png
+- Assets/PREVIEW_CARDS.png
+- Assets/PREVIEW_INIMIGOS.png
+- Docs/MAPA_DA_MESA_ASCII_v0.5.9.txt
+- Docs/LEIAME_TBDb_v0.5.9.md
+- Tests/test_engine_v059.lua
+- Tests/test_tts_mock_v059.lua
