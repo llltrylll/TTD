@@ -1,9 +1,5 @@
 # Assets
 
-The CustomDeck face sheet and shared card back remain byte-identical to the v0.5.8 assets. Existing Cloud Manager URLs stored in the table save can be reused; re-upload only if the URLs were removed or the assets were deleted.
+The CustomDeck texture files are unchanged from the v0.5.8/v0.5.9 package, so existing Cloud Manager URLs remain valid if their assets were not removed.
 
-v0.5.9 preview files in the distribution ZIP:
-- `Assets/PREVIEW_INIMIGOS.png` — all 25 enemy ASCII card faces.
-- `Assets/PREVIEW_CARDS.png` — Military Base example face.
-
-The enemy face indices remain mapped to all 25 enemy definitions. Dynamic HP/armor/queue status is rendered by the live enemy card overlay, not baked into the static PNG.
+The v0.5.10 ZIP includes `Assets/PREVIEW_INIMIGOS.png` for the 25 enemy faces and `Docs/PLANTA_DA_MESA_v0.5.10.png` as a layout schematic. Binary images are distributed in the ZIP; this text-only repository integration does not upload PNG binaries.
