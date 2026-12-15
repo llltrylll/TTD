@@ -8,4 +8,4 @@ A pasta `Global.lua` contém a versão ativa do modo normal. Consulte `Docs/LEIA
 - Cartas e unidades por drag-and-drop; cinco botões de fase.
 - Inventário completo rolável, acionado pelo DECK/DESCARTE.
 
-Os assets CustomDeck são os mesmos da v0.5.8. Reutilize as URLs já salvas no estado da mesa.
+Os assets CustomDeck são os mesmos da v0.5.8. Reutilize as URLs já salvas no estado da mesa. A validação local está descrita em `Tests/README.md`.
