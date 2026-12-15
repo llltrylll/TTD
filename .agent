@@ -1,0 +1,56 @@
+# AGENT — TBDb / Tower Battles DB
+
+## 1. Objetivo
+Manter e desenvolver o mod do Tabletop Simulator, preservando as regras documentadas, a persistência do estado, a interação física e a legibilidade do tabuleiro. Distinguir sempre regra confirmada, interpretação provisória e comportamento ainda não testado no cliente.
+
+## 2. Limite e organização de branches
+
+**Máximo absoluto: 10 branches no total. Nunca criar um 11º branch.**
+
+Estrutura normal de trabalho:
+1. `main` — referência estável; não usar para experimentos diretos.
+2. `software-atual` — versão ativa de desenvolvimento.
+3. `backup-1` — primeiro ponto de restauração.
+4. `backup-2` — segundo ponto de restauração.
+5. `ancora` — cópia de preservação inviolável.
+6. `teste-1` — teste isolado reutilizável.
+7. `teste-2` — teste isolado reutilizável.
+8. `teste-3` — teste isolado reutilizável.
+
+Até dois branches adicionais podem existir somente quando houver necessidade técnica concreta. Não preencher slots por conveniência. Contar branches remotos e locais antes de criar qualquer um. Se já houver 10, parar e pedir decisão; não apagar/renomear/substituir branches para abrir espaço por conta própria.
+
+### Âncora
+- Nunca alterar, fazer commit, merge, rebase, reset, cherry-pick, renomear, apagar ou sobrescrever `ancora` sem ordem explícita e inequívoca do usuário.
+- Nunca usá-la como branch de trabalho ou destino.
+
+### Backups
+- `backup-1` e `backup-2` são restaurações, não branches de desenvolvimento.
+- Não sobrescrever, apagar, renomear ou reescrever backups sem autorização explícita.
+- Antes de uma refatoração ampla, verificar a versão preservada por cada backup. Se ambos guardarem versões importantes, não substituir nenhum automaticamente.
+
+### Fluxo
+- Reutilizar `teste-1` a `teste-3`; não criar um branch novo para cada correção.
+- Manter mudanças experimentais fora de `main`.
+- Só considerar uma versão pronta após compilar/verificar Lua, executar testes do motor e mock da API TTS e, quando disponível, validar no cliente TTS.
+- Não promover para versão estável com base apenas em testes simulados.
+
+## 3. Proteção do repositório
+- Modificar somente `llltrylll/TTD`.
+- Não enviar alterações a repositórios externos ou upstream.
+- Antes de operações Git, inspecionar branches, branch atual, estado e alterações pendentes.
+- Nunca descartar alterações existentes sem ordem explícita.
+
+## 4. Compatibilidade e qualidade
+- Preservar saves existentes e não zerar a partida ao aplicar somente visuais.
+- Manter o motor de regras separado do renderizador TTS.
+- Toda ação da HUD precisa estar ligada a uma função real e respeitar os guards de turno.
+- Não usar texto de botão 0x0 como substituto de textura de carta.
+- HP dinâmico precisa vir do estado do motor, não de PNG estático.
+- Marcar catálogo, preços ou regras ausentes do PDF como provisórios; nunca apresentá-los como regra oficial.
+- Não afirmar que testou no cliente real se só houve mock local.
+
+## 5. Comunicação
+- Ser preciso e direto.
+- Distinguir o que foi verificado, o que é provisório e o que continua sem teste de runtime.
+- Relatar arquivos/sistemas alterados e comandos/testes realmente executados.
+- Não afirmar que uma correção funciona sem testar o comportamento afetado.
