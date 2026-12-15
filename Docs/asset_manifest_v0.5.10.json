@@ -51,7 +51,6 @@
     "xml": "PASS",
     "real_tts_client": "NOT_TESTED"
   },
-  "mock_physical_objects": 119,
   "documentation_preview": {
     "file": "Docs/PLANTA_DA_MESA_v0.5.10.png",
     "bytes": 125060,
