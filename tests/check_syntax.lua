@@ -1,1 +1,10 @@
-The requested file reference is not currently visible. Use files.search or files.list to rediscover the file, then retry with a returned ref_id or file_id.
+local path = arg[1]
+local f = assert(io.open(path, 'rb'))
+local s = f:read('*a')
+f:close()
+local fn, err = load(s, '@' .. path)
+if not fn then
+  io.stderr:write('SYNTAX ERROR: ' .. tostring(err) .. '\n')
+  os.exit(1)
+end
+print('SYNTAX OK: ' .. path)
