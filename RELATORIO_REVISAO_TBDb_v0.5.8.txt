@@ -1,0 +1,73 @@
+TBDb v0.5.8 — RELATÓRIO DE REVISÃO
+=================================
+
+ESCOPO
+- Reorganização do tabuleiro e da HUD.
+- Separação espacial dos marcadores de inimigos.
+- Correção de orientação das cartas.
+- Seleção por clique em cartas físicas.
+- Exibição ASCII dinâmica de HP.
+- Implementação-base de loja/inventário/equipamento de terrenos.
+- Uso de asset visual produzido anteriormente para a face de Military Base.
+
+ALTERAÇÕES VERIFICADAS
+[OK] Enemy rack: inimigos na mesma casa lógica recebem coordenadas visuais distintas.
+[OK] Enemy labels: o hitbox transparente não apaga os botões de texto/HP.
+[OK] Enemy HP: o marcador ASCII recebe HP atual/máximo, armadura, movimento e casa.
+[OK] Combat: dano do Soldier lv1 contra Speed e Slow validado no motor.
+[OK] Card rotation: pitch e roll zerados; yaw horizontal preservado.
+[OK] Selection callbacks: hand, market, map shop/map inventory, terrain shop/terrain inventory.
+[OK] HUD: ações de fase, loja/carta, recursos, mapas e habilidades distribuídas em grupos.
+[OK] Finance close: botão FECHAR CAIXA ligado ao motor.
+[OK] VISUAIS: abre configuração a partir de uma partida ativa.
+[OK] Asset refresh: destrói/recria apenas objetos visuais para aplicar FaceURL nova.
+[OK] State preservation: turno, moedas, mão e fila de inimigos preservados ao aplicar visuais.
+[OK] Terrain store: admin cadastra ofertas com nome, custo, renda e efeito.
+[OK] Terrain lifecycle: selecionar, comprar, inventariar, equipar, contabilizar renda e devolver.
+[OK] Save state: store/inventário/espaços e formulário de terreno incluídos no estado serializado.
+[OK] ASCII visuals: marcadores de terreno, inimigos e zonas com texto/arte ASCII.
+[OK] Asset antigo usado: Carta de Guerra Industrial e Sombria.png incorporada à face Military Base.
+
+TESTES LOCAIS
+1. Parser Lua:
+   PASS — Global_TBDb_normal_v0.5.8.lua.
+
+2. Motor de regras (test_engine_v058.lua):
+   PASS — Soldier lv1 elimina Speed de 3 HP com 4 de dano no primeiro ataque.
+   PASS — Slow de 16 HP termina com 4 HP após três ataques de Soldier lv1.
+   PASS — terreno: adicionar, selecionar, comprar, inventário, equipar, renda,
+          fechar financeiro e devolver ao inventário.
+
+3. Mock de Tabletop Simulator (test_tts_mock_v058.lua):
+   PASS — 15 inimigos na mesma casa lógica produzem 15 posições visuais distintas.
+   PASS — 9 botões/textos ASCII do marcador de inimigo continuam ativos, incluindo HP.
+   PASS — seleção física de cartas da mão, mercado e inventário de mapas.
+   PASS — cadastro e seleção de terreno pela interface administrativa.
+   PASS — orientação plana dos marcadores/cartas.
+   PASS — botão VISUAIS abre setup com partida ativa.
+   PASS — mudança de FaceURL recria os CustomDeck mantendo turno, moedas,
+          mão e fila de inimigos.
+   Resultado: TTS MOCK PASS; total de 72 objetos no cenário simulado.
+
+4. UI XML:
+   Validada separadamente com parser XML (verificação final executada antes da entrega).
+
+LIMITES CONHECIDOS
+- Nenhum teste foi feito dentro do cliente real do Tabletop Simulator.
+- O PDF transcrito não define catálogo/regras/preços de terrenos. A base de
+  terrenos é configurável pelo administrador; 3 espaços e renda passiva são
+  parâmetros provisórios, não regras oficiais confirmadas.
+- O catálogo de loja de mapas continua com registros provisórios herdados
+  (Verdun e Shrangi La); nomes, custos e modificadores não foram confirmados
+  pelo PDF.
+- CustomDeck usa textura estática. O HP dinâmico fica nos marcadores ASCII
+  de inimigos, não impresso dinamicamente no PNG da carta.
+
+ARQUIVOS PRINCIPAIS
+- Global_TBDb_normal_v0.5.8.lua
+- Assets/TBDb_CardFaces_10x10_v0.5.8.png
+- Assets/TBDb_CardBack.png
+- Assets/PREVIEW_CARDS_v0.5.8.png
+- LEIAME_TBDb_v0.5.8.md
+- test_engine_v058.lua
+- test_tts_mock_v058.lua
