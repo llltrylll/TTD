@@ -1,0 +1,74 @@
+TBDb v0.5.11 — PLANTA FÍSICA DA MESA (VISTA DE CIMA)
+====================================================
+
+CENTRO COMPARTILHADO
++----------------------------------------------------------------+
+| LOJA DE TORRES — CINCO OFERTAS                                 |
+|     [T1]      [T2]      [T3]      [T4]      [T5]                |
+|                                                                |
+| LOJA DE MAPAS — TRÊS OFERTAS       TERRENOS — TRÊS OFERTAS     |
+|       [M1] [M2] [M3]                        [R1] [R2] [R3]     |
++----------------------------------------------------------------+
+
+QUATRO QUADRANTES — MESMA ORGANIZAÇÃO, GIRADA PARA O ASSENTO
+
++----------------------------------------------------------------+
+|                           JOGADOR                               |
+|                         [MÃO: CARTAS]                            |
+| [EVOLUIR] [+1 MOEDA] [COMPRAR 1] [CAVEIRA] [2 DANO]             |
+|                                                                |
+| [DECK] [CEMITÉRIO] [INOVAÇÃO] [INVOCACAO] [EXTRAS]              |
+|                                                                |
+| [MAPA 1] [MAPA 2] [INV. MAPAS] [TERRENO ATIVO] [INV. TERRENOS]  |
+|                                                                |
+| CAMPO — 30 POSIÇÕES FIXAS (3 LINHAS × 10 COLUNAS)               |
+| [01][02][03][04][05][06][07][08][09][10]                        |
+| [11][12][13][14][15][16][17][18][19][20]                        |
+| [21][22][23][24][25][26][27][28][29][30]                        |
+|                                                                |
+| TRILHA — 20 CASAS EM SERPENTINA                                 |
+| [01][02][03][04][05][06][07][08][09][10]                        |
+| [20][19][18][17][16][15][14][13][12][11]                        |
++----------------------------------------------------------------+
+
+DISTRIBUIÇÃO DOS ASSENTOS NO MOCK DE TESTE
+- Norte-esquerdo: Red
+- Norte-direito: White
+- Sul-esquerdo: Brown
+- Sul-direito: Blue
+
+DESTINOS
+- Torre da mão -> uma posição vazia do Campo (01–30).
+- Torre com HP destinada à trilha -> uma casa da Trilha (01–20).
+- Qualquer carta da mão -> Cemitério/Descarte.
+- Carta de recurso -> ação correspondente na barra de ações.
+- Oferta de torre -> Campo para comprar (a carta comprada vai ao Cemitério).
+- Oferta de mapa -> Inventário de Mapas; depois -> Espaço de Mapa 2.
+- Oferta de terreno -> Inventário de Terrenos; depois -> Terreno Ativo.
+
+CEMITÉRIO / DESCARTE
+- Zona física dedicada; não é apenas um contador.
+- Recebe cartas arrastadas da mão.
+- A última carta descartada fica visível no topo.
+- Clique na carta do topo ou no Deck Principal para abrir o inventário completo.
+
+ZONAS DE APOIO
+- Deck Principal: ordem de compra.
+- Deck de Inovação: almanaque de cartas obtidas por efeitos.
+- Deck de Invocação: cartas-fonte para invocação.
+- Extras: cartas separadas para clonagem recorrente.
+- Inovação, Invocação e Extras ainda não executam clonagem/invocação automática.
+
+HUD AUXILIAR
+Painel rolável separado do inspetor, visível à direita na UI do TTS. Explica os
+espaços, mostra contagens e altera as instruções segundo a carta selecionada.
+
+NOTA: este arquivo e a planta PNG são esquemas; não são capturas do cliente TTS.
+
+
+ICONOGRAFIA ASCII v0.5.11
+- Deck: pilha de cartas; Cemitério: lápide RIP.
+- Inovação: livro; Invocação: portal; Extras: cartas em duplicidade.
+- Campo: torre; Trilha: rota com setas; Mapas: mapa dobrado.
+- Terrenos: propriedade; Loja: balcão; recursos e botões: moeda, caveira, UP, compra e dano.
+- Cada zona física mostra pictograma + rótulo; a HUD auxiliar repete a legenda.
