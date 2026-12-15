@@ -147,6 +147,31 @@ local new_hp=false
 for _,b in ipairs(slow_obj.buttons) do if string.find(b.label or '','HP 12/16',1,true) then new_hp=true end end
 assert(new_hp,'live HP strip must update after the authoritative enemy HP changes')
 
+-- Render all 25 enemy definitions one by one and verify each maps to its own
+-- real CustomDeck face index in the 10x10 sheet (indices 66..90).
+local enemy_catalog={
+  'Normal','Speed','Slow','Boss 1','Final Wave','Mystery','Hidden','Boss 2','Lightning','Necromancer',
+  'Summon','Boss 3','Lava','Petrified','Hidden Boss','Hidden 2','Boss 4','Toxic','Fire Spirits','Slime',
+  'Goo','Mystery 2','Necromancer Boss','Guardian','Void'
+}
+local original_trail=W.trilha
+for i,name in ipairs(enemy_catalog) do
+  W.trilha={}
+  local enemy=assert(TBDB.spawn_enemy(TBDB_G,'White',name))
+  TBDB_UI_Refresh()
+  local rendered=nil
+  for _,o in ipairs(by_memo_prefix('ENEMY|White|')) do
+    if o.memo=='ENEMY|White|'..tostring(enemy.uid) then rendered=o break end
+  end
+  assert(rendered and rendered.tag=='Card','enemy face must resolve for '..name)
+  assert(rendered.card_data and rendered.card_data.CardID==165+i,'wrong CustomDeck cell for '..name)
+  local meta=rendered.card_data.CustomDeck['1']
+  assert(meta and meta.NumWidth==10 and meta.NumHeight==10,'enemy uses 10x10 face sheet')
+  assert(meta.FaceURL==TBDB_G.card_assets.face,'enemy uses configured face sheet URL')
+end
+W.trilha=original_trail
+TBDB_UI_Refresh()
+
 -- Verify player-specific areas are laid out on four sides, while all markets use world-centre coordinates.
 local player_cards={}
 for _,pid in ipairs({'White','Brown','Red','Blue'}) do
@@ -219,7 +244,11 @@ end
 for i=1,#mat_objects do
   for j=i+1,#mat_objects do
     local a,b=mat_objects[i],mat_objects[j]
-    if a.owner~=b.owner then test_overlap(a,b,a.memo..' <> '..b.memo) end
+    local a_background=string.sub(a.memo,1,11)=='TRACKBOARD|'
+    local b_background=string.sub(b.memo,1,11)=='TRACKBOARD|'
+    if a.owner~=b.owner or (not a_background and not b_background) then
+      test_overlap(a,b,a.memo..' <> '..b.memo)
+    end
   end
   for _,b in ipairs(shared_objects) do test_overlap(mat_objects[i],b,mat_objects[i].memo..' <> '..b.memo) end
 end
@@ -254,6 +283,26 @@ onObjectDrop('White',market_obj)
 assert(#W.discard==discard_before+1,'dropping a shared tower offer on CAMPO purchases it into the discard')
 assert(W.compras.meio==1,'one market purchase was charged for this turn')
 
+-- The same shared market must work from the other three player quadrants.
+local other_field_targets={
+  Brown={x=6.7,y=1.4,z=-7.8},
+  Red={x=-7.8,y=1.4,z=-6.7},
+  Blue={x=7.8,y=1.4,z=6.7},
+}
+for pid,target in pairs(other_field_targets) do
+  local player=TBDB_G.players[pid]
+  player.coins=100
+  local before=#player.discard
+  local offer=nil
+  for _,o in ipairs(by_memo_prefix('MARKET|')) do
+    if string.match(o.memo,'^MARKET|%d+$') then offer=o break end
+  end
+  assert(offer,'shared tower market has another offer for '..pid)
+  offer.setPosition(target)
+  onObjectDrop(pid,offer)
+  assert(#player.discard==before+1,'shared tower offer can be purchased from '..pid..' quadrant')
+end
+
 -- Terrain: buy from central 3-card market, equip exactly one, get income, and return to inventory.
 local terrain_shop_obj
 for _,o in ipairs(by_memo_prefix('TERRAINSHOP|')) do if string.match(o.memo,'^TERRAINSHOP|%d+$') then terrain_shop_obj=o break end end
@@ -282,6 +331,44 @@ assert(active_slot and active_slot.locked==false,'equipped terrain object is dra
 active_slot.setPosition({x=-3.75,y=1.4,z=4.8})
 onObjectDrop('White',active_slot)
 assert(not W.terrain_slot and #W.terrain_inventory==1,'dragging active terrain back returns it to inventory')
+
+-- Brown and Red buy the other two shared offers from their own quadrants.
+local other_terrain_targets={
+  Brown={inventory={x=3.75,y=1.4,z=-4.8},active={x=3.75,y=1.4,z=-7.5}},
+  Red={inventory={x=-4.8,y=1.4,z=-3.75},active={x=-7.5,y=1.4,z=-3.75}},
+}
+for pid,targets in pairs(other_terrain_targets) do
+  local player=TBDB_G.players[pid]
+  player.coins=100
+  local offer=nil
+  for _,o in ipairs(by_memo_prefix('TERRAINSHOP|')) do
+    if string.match(o.memo,'^TERRAINSHOP|%d+$') then offer=o break end
+  end
+  assert(offer,'a shared terrain offer remains for '..pid)
+  offer.setPosition(targets.inventory)
+  onObjectDrop(pid,offer)
+  assert(#player.terrain_inventory==1,'terrain bought from central shop belongs to '..pid)
+  local owned=nil
+  for _,o in ipairs(by_memo_prefix('TERRAININV|'..pid..'|')) do owned=o break end
+  assert(owned,'private terrain card is rendered for '..pid)
+  owned.setPosition(targets.active)
+  onObjectDrop(pid,owned)
+  assert(player.terrain_slot and #player.terrain_inventory==0,'terrain equip resolves inside '..pid..' own quadrant')
+end
+
+-- After the three public offers have been bought, the fourth seat can still
+-- buy a newly registered stock item; no seat-specific purchase lock exists.
+local blue_offer=assert(TBDB.add_terrain_offer(TBDB_G,'Terreno Azul',7,0,'Oferta de verificação.'))
+TBDB_UI_Refresh()
+local blue_shop=nil
+for _,o in ipairs(by_memo_prefix('TERRAINSHOP|')) do
+  if o.memo=='TERRAINSHOP|'..tostring(blue_offer.uid) then blue_shop=o break end
+end
+assert(blue_shop,'new shared terrain offer is visible to all seats')
+TBDB_G.players.Blue.coins=100
+blue_shop.setPosition({x=4.8,y=1.4,z=3.75})
+onObjectDrop('Blue',blue_shop)
+assert(#TBDB_G.players.Blue.terrain_inventory==1,'Blue can purchase from the same public terrain shop')
 
 -- Map: central row -> personal inventory -> map slot 2 -> personal inventory.
 local map_offer=assert(TBDB.make_card_instance(TBDB_G,'Verdun'))
@@ -332,9 +419,9 @@ TBDB_UI_Button(Player.White,nil,'tbdb_start')
 assert(W.turn==old_turn and #W.hand==old_hand and #W.trilha==old_enemy_count,'visual refresh preserves the current match')
 
 print('TTS MOCK v0.5.9 PASS')
-print('four quadrant mats=PASS; no footprint collision across player mats/shared markets=PASS')
-print('one 20-slot track board per player; enemy CustomDeck ASCII faces + full click region + live HP strip=PASS')
+print('four quadrant mats=PASS; no footprint collision across player/shared zones=PASS')
+print('one 20-slot track board per player; all 25 enemy CustomDeck face indices + full click region + live HP strip=PASS')
 print('deck inspection shows full rotation, hand, field, discard, enemy pile, maps and terrain=PASS')
-print('drag interactions: market buy, terrain buy/equip/return, map buy/equip/return=PASS')
+print('drag interactions: four-player market access, terrain purchase/equip/return in each quadrant, map buy/equip/return=PASS')
 print('main phase controls=5; visual URL refresh preserves game=PASS')
 print('mock physical objects='..#registry)
