@@ -1,0 +1,10 @@
+{
+  "version": "0.5.11",
+  "icon_source": "Global.lua: ASCII_ZONE_ICONS",
+  "icon_mode": "printable ASCII Art",
+  "external_icon_assets": false,
+  "new_image_assets": false,
+  "custom_deck_textures_changed": false,
+  "icon_definitions": ["deck", "cemetery", "innovation", "invocation", "extras", "field", "track", "map", "terrain", "shop", "coin", "skull", "evolve", "buy", "damage", "hand", "enemy", "action"],
+  "test_files": ["Tests/check_syntax.lua", "Tests/test_engine_v0511.lua", "Tests/test_tts_mock_v0511.lua", "Tests/validate_ui_xml_v0511.py", "Tests/validate_ascii_icons_v0511.py"]
+}
