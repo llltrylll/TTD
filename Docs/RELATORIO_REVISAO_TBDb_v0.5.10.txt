@@ -1,0 +1,44 @@
+TBDb v0.5.10 — RELATÓRIO DE REVISÃO E VALIDAÇÃO
+===============================================
+
+PROBLEMA REPORTADO
+- Tabuleiro continuava amontoado e sem orientação.
+- Faltava painel auxiliar para explicar as zonas.
+- Faltava área física para arrastar cartas ao cemitério.
+- Faltavam posições fixas para cartas no Campo.
+
+CORREÇÕES DE PLANTA
+1. Cada assento usa seu próprio handTransform; quatro quadrantes separados e girados para o jogador.
+2. Campo 3×10 com 30 células numeradas e zona de soltar individual por célula.
+3. Trilha com 20 casas numeradas em serpentina.
+4. Cinco áreas de apoio separadas: Deck Principal, Cemitério/Descarte, Deck de Inovação, Deck de Invocação e Extras.
+5. Duas posições de mapa, inventário de mapas, um terreno ativo e inventário de terrenos.
+6. Loja compartilhada no centro: cinco ofertas de torres, três espaços/ofertas de mapas e três terrenos.
+7. Barra de ações com cinco destinos físicos: Evoluir, +1 Moeda, Comprar 1, Caveira e 2 Dano.
+
+CEMITÉRIO
+- Recebe cartas arrastadas da mão.
+- Atualiza a pilha real de descarte no motor.
+- Renderiza a carta mais recente no topo.
+- Clique no topo abre inventário completo do proprietário.
+- Compra de torre da loja também envia a carta adquirida ao descarte; remoção do meio usa o mesmo espaço como zona de destino, segundo ação distinta do motor.
+
+HUD AUXILIAR
+- `tbdb_guide_panel` é elemento irmão (não filho) do painel de inventário.
+- Visível durante a partida ativa.
+- Instruções roláveis por zona, contagens dinâmicas e orientação sobre destino da carta selecionada.
+- Inspetor do deck continua separado e rolável.
+
+TESTES EXECUTADOS
+- Lua syntax: PASS.
+- Engine: PASS — dano/HP e ciclo de terrenos.
+- XML: PASS — raiz única; 93 elementos; 41 IDs únicos; 12 botões no total, cinco botões de fase.
+- TTS mock: PASS — quatro assentos e rotações distintas; 30 posições de Campo; 20 casas de Trilha; cinco zonas de apoio; áreas internas sem sobreposição; colocação de torre no slot 01 para os quatro jogadores; descarte da mão para o cemitério nos quatro assentos; carta do topo e inspetor; cinco botões de fase; lojas e inventários.
+- Mapeamento de faces: 25/25 inimigos; cada índice CustomDeck validado; HP atual dinâmico.
+- Total no mock final: 119 objetos simulados.
+
+LIMITES
+- Não foi executada sessão no cliente real do Tabletop Simulator. O mock verifica chamadas/API e coordenadas, mas não substitui a leitura visual, colisões físicas e escala no cliente.
+- Deck de Inovação, Deck de Invocação e Extras são zonas físicas identificadas, sem automação de clonagem/invocação.
+- Catálogo, preço e renda de terrenos não são definidos no PDF; permanecem configuráveis pelo administrador.
+- PNGs CustomDeck são os mesmos assets da v0.5.8/v0.5.9; não precisam de nova importação se suas URLs antigas ainda existirem no Cloud Manager.
