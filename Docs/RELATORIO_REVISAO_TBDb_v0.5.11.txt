@@ -1,0 +1,26 @@
+TBDb v0.5.11 — RELATÓRIO DE REVISÃO E VALIDAÇÃO
+================================================
+
+ESCOPO
+- Adicionar iconografia ASCII própria a todas as zonas físicas e à HUD.
+- Manter as zonas funcionais, sem imagem nova, emoji ou biblioteca externa.
+- Preservar as texturas CustomDeck e as URLs de saves existentes.
+
+ICONOGRAFIA
+- 18 desenhos ASCII: Deck, Cemitério, Inovação, Invocação, Extras, Campo, Trilha, Mapa, Terreno, Loja, Moeda, Caveira, Evoluir, Comprar, Dano, Mão, Inimigo e Ação.
+- Símbolos inseridos nos cinco depósitos, cabeçalhos do Campo/Trilha, inventários/slots de mapas e terrenos, ações físicas e HUD auxiliar.
+- Cinco botões principais de fase recebem marcadores ASCII curtos.
+- Todos os glifos da tabela ASCII_ZONE_ICONS são caracteres ASCII imprimíveis.
+
+TESTES EXECUTADOS
+- Lua syntax: PASS.
+- Engine combat/economy/terrain: PASS.
+- TTS mock: PASS — quatro assentos, cinco depósitos, iconografia nos inventários, Campo/Trilha, cinco ações físicas, descarte e HUD.
+- UI XML: PASS — raiz única, IDs únicos, 5 botões de fase.
+- ASCII icon validator: PASS — 18 definições, 53 linhas ASCII, todas as áreas/ações conectadas.
+- Objetos físicos no cenário de mock: 119; esse total pode variar conforme cartas/estado da partida.
+
+LIMITES
+- Nenhuma sessão foi executada dentro do cliente real do Tabletop Simulator.
+- A textura do CustomDeck é estática e não foi alterada. HP dinâmico continua no overlay de estado da carta.
+- Legibilidade final dos caracteres em cada zoom/mesa depende de inspeção no cliente TTS.
