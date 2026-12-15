@@ -35,20 +35,21 @@ MOTOR
 
 TESTES LOCAIS
 1. Parser Lua: PASS.
-2. Teste do motor: PASS.
-3. TTS mock de quatro jogadores: PASS.
+2. Teste do motor: PASS; o runner carrega Global.lua do próprio pacote (sem caminho absoluto externo).
+3. TTS mock de quatro jogadores: PASS (executado com Global.lua e scripts desta mesma distribuição).
    - 4 tabuleiros de trilha; 20 casas por tabuleiro.
-   - 15 inimigos distintos na trilha simultânea, com CustomDeck e faixa HP.
-   - Nenhuma colisão AABB entre áreas de jogador e lojas compartilhadas no cenário testado.
+   - 15 inimigos simultâneos com CustomDeck, faixa HP dinâmica e hitbox completa.
+   - As 25 definições de inimigo foram renderizadas individualmente e ligadas aos índices 66–90 da folha 10x10; FaceURL, NumWidth e NumHeight verificados.
+   - Nenhuma colisão AABB entre objetos funcionais de quadrantes diferentes, entre objetos funcionais do mesmo quadrante ou contra as lojas centrais. A placa de fundo da trilha é uma sobreposição intencional.
    - Compra de loja, terrenos e mapas por arraste; inventário e equipagem.
    - Inspeção completa do deck e rolagem do painel.
-   - 5 botões de fase.
-   - 79 objetos físicos simulados no cenário do teste.
-4. Catálogo visual: 25/25 inimigos possuem índice de face ASCII exclusivo.
-5. XML da HUD: parse XML e verificação de IDs únicos.
+   - 5 botões de fase; ferramentas VISUAIS e ADMIN permanecem utilitários temporários.
+   - 80 objetos físicos simulados no cenário do teste (após exercitar os quatro quadrantes).
+4. Catálogo visual: 25/25 inimigos possuem índice de face ASCII exclusivo e célula não vazia na folha de faces.
+5. XML da HUD: parse XML válido com tbdb_root único, painel de inventário dentro da raiz, 38 IDs únicos e 12 botões totais (5 de fase).
 
 LIMITES
-- Nenhum teste foi feito dentro do cliente real do Tabletop Simulator.
+- Nenhum teste foi feito dentro do cliente real do Tabletop Simulator. O XML estrutural foi validado com parser independente; comportamento/renderização final de Custom UI ainda depende do cliente.
 - A ausência de sobreposição foi testada com footprints AABB dos objetos conhecidos no mock, não com física/collider do cliente real.
 - O PDF não define catálogo/preços/efeitos de terreno; ofertas são configuráveis pelo administrador.
 - A altura dinâmica e VerticalScrollView seguem a API Custom UI do TTS; devem ser conferidas no cliente.
@@ -64,3 +65,4 @@ ARQUIVOS
 - Docs/LEIAME_TBDb_v0.5.9.md
 - Tests/test_engine_v059.lua
 - Tests/test_tts_mock_v059.lua
+- Tests/validate_ui_xml_v059.py
