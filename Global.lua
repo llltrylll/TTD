@@ -1935,7 +1935,6 @@ local UI_XML = [[
     <Text preferredHeight="54" fontSize="10" color="#B7AE9E">O catálogo e os preços de terrenos não aparecem no PDF de regras. O administrador define as ofertas. Renda configurada entra na Fase de Moedas. Sem renda, o terreno é apenas propriedade/equipamento visual.</Text>
   </VerticalLayout>
 </Panel>
-</Panel>
 
 <Panel id="tbdb_deck_panel" active="false" rectAlignment="UpperLeft" width="620" height="780" offsetXY="500 -12" color="#101923F4" padding="12 12 12 12">
   <VerticalLayout spacing="6" childForceExpandWidth="true" childForceExpandHeight="false">
@@ -1949,6 +1948,7 @@ local UI_XML = [[
       </VerticalLayout>
     </VerticalScrollView>
   </VerticalLayout>
+</Panel>
 </Panel>
 ]]
 
