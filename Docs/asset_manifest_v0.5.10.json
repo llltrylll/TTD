@@ -1,0 +1,60 @@
+{
+  "version": "0.5.10",
+  "enemy_faces": 25,
+  "field_slots": 30,
+  "field_layout": "3x10",
+  "track_spaces": 20,
+  "support_zones": [
+    "DECK",
+    "DISCARD",
+    "INNOVATION",
+    "INVOCATION",
+    "EXTRAS"
+  ],
+  "shared_store": {
+    "towers": 5,
+    "maps": 3,
+    "terrains": 3
+  },
+  "ui_xml_elements": 93,
+  "ui_unique_ids": 41,
+  "ui_total_buttons": 12,
+  "phase_buttons": 5,
+  "global_bytes": 173479,
+  "global_sha256": "a0c11da916113641816191d18ad2c99c1e8737d50180b6ac5b3af6f4dce70d3f",
+  "assets": [
+    {
+      "file": "Assets/PREVIEW_CARDS.png",
+      "bytes": 208419,
+      "sha256": "609030bd2791fd1b313a8b4ff9c767178aac4b77eaa54e6b422cc9e71e86764c"
+    },
+    {
+      "file": "Assets/PREVIEW_INIMIGOS.png",
+      "bytes": 111896,
+      "sha256": "d4849546c73de0ec20ae90d94ac2d658d4e784f712b3d64e2e1f89056992bcc7"
+    },
+    {
+      "file": "Assets/TBDb_CardBack.png",
+      "bytes": 5767,
+      "sha256": "a7e751a484aea29702f88960d736541239de4149132c52261fb438d903a1d000"
+    },
+    {
+      "file": "Assets/TBDb_CardFaces_10x10.png",
+      "bytes": 654790,
+      "sha256": "bdecf5ba1e6c8a24375586a68f3b35eb045376ec7dbee13b5cb2549bea2dd1a0"
+    }
+  ],
+  "tests": {
+    "syntax": "PASS",
+    "engine": "PASS",
+    "tts_mock": "PASS",
+    "xml": "PASS",
+    "real_tts_client": "NOT_TESTED"
+  },
+  "mock_physical_objects": 119,
+  "documentation_preview": {
+    "file": "Docs/PLANTA_DA_MESA_v0.5.10.png",
+    "bytes": 125060,
+    "sha256": "ab7fd9681cc888ea8acd0949914f732d24368f83dc6ae2981f5aa66df44c1a99"
+  }
+}
