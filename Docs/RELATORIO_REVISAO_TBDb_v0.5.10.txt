@@ -35,7 +35,7 @@ TESTES EXECUTADOS
 - XML: PASS — raiz única; 93 elementos; 41 IDs únicos; 12 botões no total, cinco botões de fase.
 - TTS mock: PASS — quatro assentos e rotações distintas; 30 posições de Campo; 20 casas de Trilha; cinco zonas de apoio; áreas internas sem sobreposição; colocação de torre no slot 01 para os quatro jogadores; descarte da mão para o cemitério nos quatro assentos; carta do topo e inspetor; cinco botões de fase; lojas e inventários.
 - Mapeamento de faces: 25/25 inimigos; cada índice CustomDeck validado; HP atual dinâmico.
-- Total no mock final: 119 objetos simulados.
+- A quantidade total de objetos do mock varia conforme as cartas/dados presentes; o critério é a validação das zonas e ações acima, não um número rígido de objetos.
 
 LIMITES
 - Não foi executada sessão no cliente real do Tabletop Simulator. O mock verifica chamadas/API e coordenadas, mas não substitui a leitura visual, colisões físicas e escala no cliente.
