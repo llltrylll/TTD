@@ -7,7 +7,7 @@ TBDB = {}
 
 do
 local M = TBDB
-M.VERSAO = "0.5.8"
+M.VERSAO = "0.5.9"
 
 -- sorteio (os testes trocam esta função por uma fixa)
 M.rng = function(n) return math.random(n) end
@@ -330,7 +330,7 @@ function M.add_player(G, pid)
     turn = 0, map = nil, bank = 0, coins_generated = 0,
     selected = nil, target_uid = nil, purchase_meio = false,
     evolved = {}, moved_this_turn = false, completed_waves = 0,
-    terrain_inventory = {}, terrain_slots = {},
+    terrain_inventory = {}, terrain_slot = nil, terrain_slots = {},
     waves_total = 0, victory = false, first_wave_complete = false,
     damage_done = false, income_done = false, finance_closed = false,
   }
@@ -698,9 +698,8 @@ function M.generate_coins(G, pid)
     if not t.desativada and (t.moeda or 0) > 0 then tower_income = tower_income + t.moeda end
   end
   -- Renda de terrenos é opcional e configurada pelo administrador na loja.
-  for _, terrain in pairs(P.terrain_slots or {}) do
-    if terrain and (terrain.renda or 0) > 0 then terrain_income = terrain_income + terrain.renda end
-  end
+  local terrain = P.terrain_slot
+  if terrain and (terrain.renda or 0) > 0 then terrain_income = terrain_income + terrain.renda end
   local total = tower_income + terrain_income
   P.coins = (P.coins or 0) + total
   P.coins_generated = (P.coins_generated or 0) + total
@@ -1265,6 +1264,7 @@ function M.setup_normal(G, player_colors, map_name, difficulty, discount_name)
     }
     P.map_inventory = {}
     P.terrain_inventory = P.terrain_inventory or {}
+    P.terrain_slot = P.terrain_slot or nil
     P.terrain_slots = P.terrain_slots or {}
     P.selected_map_uid = nil
     P.discount_name = type(discount_name) == "table" and (discount_name[pid] or "Scolt lv1") or (discount_name or "Scolt lv1")
@@ -1597,9 +1597,8 @@ pay = function(P, cost)
 end
 
 -- ---------------------------------------------------------------------
--- TERRENOS: mercado configurável, inventário pessoal e até 3 lotes ativos.
--- O PDF não especifica catálogo, preços ou rendas; por isso o host cadastra
--- cada oferta na aba TERRENOS em vez de recebermos valores fictícios.
+-- TERRENOS: mercado central com três ofertas compartilhadas e um terreno equipado por jogador.
+-- O PDF consultado não especifica nomes/preços/rendas; o administrador cadastra as três ofertas.
 -- ---------------------------------------------------------------------
 function M.add_terrain_offer(G, name, cost, income, effect)
   name = tostring(name or "")
@@ -1610,6 +1609,7 @@ function M.add_terrain_offer(G, name, cost, income, effect)
   if not cost or cost < 0 then return nil, "preço inválido; use um número igual ou maior que zero" end
   if not income or income < 0 then return nil, "renda inválida; use um número igual ou maior que zero" end
   G.terrain_shop = G.terrain_shop or {}
+  if #G.terrain_shop >= 3 then return nil, "a loja central já tem três terrenos; compre um antes de cadastrar outra oferta" end
   local card = {
     uid=new_uid(G), nome=name, tipo="terreno", custo=cost, renda=income,
     efeito=tostring(effect or "Propriedade. Sem efeito adicional cadastrado."),
@@ -1655,36 +1655,34 @@ function M.select_terrain_inventory(G, pid, uid)
   return true
 end
 
-function M.equip_selected_terrain(G, pid, slot)
+function M.equip_selected_terrain(G, pid)
   local P = G.players[pid]
   if not P or not P.selected or P.selected.zone ~= "terrain_inventory" then
     return nil, "selecione um terreno do inventário primeiro"
   end
   local idx, card = find_card_index(P.terrain_inventory or {}, P.selected.uid)
   if not card then return nil, "terreno não está no inventário" end
-  P.terrain_slots = P.terrain_slots or {}
-  slot = tonumber(slot)
-  if not slot then
-    for i=1,3 do if not P.terrain_slots[i] then slot=i break end end
-  end
-  if not slot or slot < 1 or slot > 3 then return nil, "os 3 espaços de terreno estão ocupados" end
-  if P.terrain_slots[slot] then return nil, "o espaço de terreno " .. tostring(slot) .. " já está ocupado" end
+  P.terrain_inventory = P.terrain_inventory or {}
+  -- Cada jogador possui somente um terreno equipado. A troca devolve o anterior
+  -- ao inventário em vez de substituir ou destruir a carta antiga.
+  if P.terrain_slot then P.terrain_inventory[#P.terrain_inventory + 1] = P.terrain_slot end
   table.remove(P.terrain_inventory, idx)
-  P.terrain_slots[slot] = card
+  P.terrain_slot = card
+  P.terrain_slots = P.terrain_slots or {}
+  P.terrain_slots = {[1]=card} -- legado compatível para saves/diagnóstico antigos
   P.selected = nil
-  say(G, "[" .. pid .. "] instalou " .. card.nome .. " no espaço de terreno " .. tostring(slot) .. ".")
+  say(G, "[" .. pid .. "] instalou " .. card.nome .. " como seu terreno ativo.")
   return true
 end
 
-function M.unequip_terrain_slot(G, pid, slot)
+function M.unequip_terrain_slot(G, pid, _slot)
   local P = G.players[pid]
   if not P then return nil, "jogador não registrado" end
-  slot = tonumber(slot) or 1
-  if slot < 1 or slot > 3 then return nil, "espaço inválido" end
-  P.terrain_slots = P.terrain_slots or {}
-  local card = P.terrain_slots[slot]
-  if not card then return nil, "espaço de terreno vazio" end
-  P.terrain_slots[slot] = nil
+  local card = P.terrain_slot
+  if not card and P.terrain_slots then card = P.terrain_slots[1] end
+  if not card then return nil, "você não possui terreno equipado" end
+  P.terrain_slot = nil
+  P.terrain_slots = {}
   P.terrain_inventory = P.terrain_inventory or {}
   P.terrain_inventory[#P.terrain_inventory + 1] = card
   say(G, "[" .. pid .. "] devolveu " .. card.nome .. " ao inventário de terrenos.")
@@ -1832,7 +1830,7 @@ function M.full_status(G, pid)
     "Deck: " .. tostring(#P.deck) .. " | Mão: " .. tostring(#P.hand) .. " | Descarte: " .. tostring(#P.discard) .. " | Pilha inimiga: " .. tostring(#P.enemy_pile),
     "Trilha: " .. tostring(#P.trilha) .. " inimigos | Campo: " .. tostring(#P.campo) .. " torres | Wave concluída: " .. tostring(P.completed_waves or 0) .. "/" .. tostring(P.waves_total or 0),
     "Mapas: " .. tostring(P.map_slots and P.map_slots[1] and P.map_slots[1].nome or P.map_name or "—") .. " / " .. tostring(P.map_slots and P.map_slots[2] and P.map_slots[2].nome or "vazio") .. " | Inventário: " .. tostring(#(P.map_inventory or {})) .. " | Loja: " .. tostring(#(G.map_shop or {})),
-    "Terrenos: ativos " .. tostring((P.terrain_slots and ((P.terrain_slots[1] and 1 or 0)+(P.terrain_slots[2] and 1 or 0)+(P.terrain_slots[3] and 1 or 0))) or 0) .. "/3 | Inventário: " .. tostring(#(P.terrain_inventory or {})) .. " | Loja: " .. tostring(#(G.terrain_shop or {})),
+    "Terreno: " .. tostring((P.terrain_slot and P.terrain_slot.nome) or (P.terrain_slots and P.terrain_slots[1] and P.terrain_slots[1].nome) or "vazio") .. " | Inventário: " .. tostring(#(P.terrain_inventory or {})) .. " | Loja: " .. tostring(#(G.terrain_shop or {})) .. "/3",
   }
   if P.selected then lines[#lines+1] = "Selecionado: " .. P.selected.zone .. " #" .. tostring(P.selected.uid) end
   if P.victory then lines[#lines+1] = "VITÓRIA" end
@@ -1843,7 +1841,7 @@ end
 end
 
 -- =====================================================================
--- TBDb v0.5.8 — combate com HP visível, trilha espaçada, HUD completo e terrenos.
+-- TBDb v0.5.9 — tabuleiro em quatro quadrantes, lojas centrais e inventário rolável.
 -- As cartas mantém a folha visual v0.5.7; marcadores e unidades usam ASCII Art.
 -- =====================================================================
 
@@ -1853,8 +1851,8 @@ local pending_spawns = {}
 
 local CARD_SCALE = {2.05, 0.12, 2.82}
 local MARKET_SCALE = {1.82, 0.11, 2.52}
-local ENEMY_SCALE = {0.82, 0.09, 1.10}
-local TRACK_SCALE = {0.78, 0.07, 0.78}
+local ENEMY_SCALE = {0.78, 0.09, 0.94}
+local TRACK_SCALE = {0.75, 0.05, 0.92}
 local TOKEN_SCALE = {1.55, 0.10, 2.12}
 local ZONE_SCALE = {1.80, 0.035, 1.12}
 local CARD_Y = 1.42
@@ -1894,59 +1892,27 @@ local UI_XML = [[
   </VerticalLayout>
 </Panel>
 
-<Panel id="tbdb_hud_panel" active="false" rectAlignment="UpperLeft" width="470" height="565" offsetXY="12 -12" color="#101923F2" padding="10 10 10 10">
-  <VerticalLayout spacing="4" childForceExpandWidth="true" childForceExpandHeight="false">
+<Panel id="tbdb_hud_panel" active="false" rectAlignment="UpperLeft" width="390" height="330" offsetXY="12 -12" color="#101923F2" padding="10 10 10 10">
+  <VerticalLayout spacing="6" childForceExpandWidth="true" childForceExpandHeight="false">
     <HorizontalLayout preferredHeight="30" spacing="5">
-      <Text id="tbdb_title" fontSize="21" fontStyle="Bold" color="#F4F6F8">TBDb | CONTROLE DE MESA</Text>
-      <Button id="tbdb_open_assets" onClick="TBDB_UI_Button" preferredWidth="92" fontSize="11" colors="#45596B|#5B7186|#30404F|#444444">VISUAIS</Button>
+      <Text id="tbdb_title" fontSize="20" fontStyle="Bold" color="#F4F6F8">TBDb | MESA</Text>
+      <Button id="tbdb_open_assets" onClick="TBDB_UI_Button" preferredWidth="72" fontSize="10" colors="#45596B|#5B7186|#30404F|#444444">VISUAIS</Button>
+      <Button id="tbdb_open_terrain" onClick="TBDB_UI_Button" preferredWidth="82" fontSize="10" colors="#745328|#906B38|#513B1C|#444444">ADMIN</Button>
     </HorizontalLayout>
-    <Text id="tbdb_phase" preferredHeight="19" fontSize="13" color="#B8CFDF">Turno 1 | Fase 1</Text>
-    <HorizontalLayout preferredHeight="36" spacing="8">
-      <Text id="tbdb_coins" fontSize="27" fontStyle="Bold" color="#F2D78C">MOEDAS: 0</Text>
-      <Text id="tbdb_economy" fontSize="12" color="#E4D6A6">Banco 0 | Abates 0</Text>
-    </HorizontalLayout>
-    <Text id="tbdb_status" preferredHeight="67" fontSize="12" alignment="UpperLeft" color="#E2E8EE">Aguardando partida.</Text>
-    <Text id="tbdb_selected" preferredHeight="23" fontSize="12" fontStyle="Bold" color="#F3D88A">Selecionado: nenhum</Text>
+    <Text id="tbdb_phase" preferredHeight="20" fontSize="13" color="#B8CFDF">Turno 1 | Fase de preparação</Text>
+    <Text id="tbdb_coins" preferredHeight="34" fontSize="26" fontStyle="Bold" color="#F2D78C">MOEDAS: 0</Text>
+    <Text id="tbdb_economy" preferredHeight="20" fontSize="12" color="#E4D6A6">Banco 0 | Abates 0</Text>
+    <Text id="tbdb_status" preferredHeight="83" fontSize="12" alignment="UpperLeft" color="#E2E8EE">Aguardando partida.</Text>
+    <Text id="tbdb_selected" preferredHeight="22" fontSize="12" fontStyle="Bold" color="#F3D88A">Selecionado: nenhum</Text>
     <Text preferredHeight="18" fontSize="11" fontStyle="Bold" color="#B8CFDF">FASES DO TURNO</Text>
-    <GridLayout constraint="FixedColumnCount" constraintCount="4" cellSize="108 34" spacing="4 3">
-      <Button id="tbdb_damage" onClick="TBDB_UI_Button" fontSize="12" colors="#A75C25|#C77B3C|#804319|#444444">DANO</Button>
-      <Button id="tbdb_income" onClick="TBDB_UI_Button" fontSize="12" colors="#8B7A20|#AC972C|#655817|#444444">MOEDAS</Button>
-      <Button id="tbdb_close_finance" onClick="TBDB_UI_Button" fontSize="11" colors="#76612C|#927A39|#53431F|#444444">FECHAR CAIXA</Button>
-      <Button id="tbdb_move" onClick="TBDB_UI_Button" fontSize="12" colors="#555E6B|#707B8A|#3D444F|#444444">MOVER</Button>
-      <Button id="tbdb_end" onClick="TBDB_UI_Button" fontSize="12" colors="#286044|#347A56|#1D4832|#444444">FINALIZAR</Button>
+    <GridLayout constraint="FixedColumnCount" constraintCount="2" cellSize="176 38" spacing="6 4">
+      <Button id="tbdb_damage" onClick="TBDB_UI_Button" fontSize="13" colors="#A75C25|#C77B3C|#804319|#444444">01 | RESOLVER DANO</Button>
+      <Button id="tbdb_income" onClick="TBDB_UI_Button" fontSize="13" colors="#8B7A20|#AC972C|#655817|#444444">02 | GERAR MOEDAS</Button>
+      <Button id="tbdb_close_finance" onClick="TBDB_UI_Button" fontSize="12" colors="#76612C|#927A39|#53431F|#444444">03 | FECHAR CAIXA</Button>
+      <Button id="tbdb_move" onClick="TBDB_UI_Button" fontSize="13" colors="#555E6B|#707B8A|#3D444F|#444444">04 | MOVER INIMIGOS</Button>
+      <Button id="tbdb_end" onClick="TBDB_UI_Button" fontSize="13" colors="#286044|#347A56|#1D4832|#444444">05 | FINALIZAR TURNO</Button>
     </GridLayout>
-    <Text preferredHeight="18" fontSize="11" fontStyle="Bold" color="#B8CFDF">CARTA SELECIONADA / LOJA</Text>
-    <GridLayout constraint="FixedColumnCount" constraintCount="3" cellSize="144 32" spacing="4 3">
-      <Button id="tbdb_play" onClick="TBDB_UI_Button" fontSize="12" colors="#286044|#347A56|#1D4832|#444444">JOGAR TORRE</Button>
-      <Button id="tbdb_discard" onClick="TBDB_UI_Button" fontSize="12" colors="#555E6B|#707B8A|#3D444F|#444444">DESCARTAR</Button>
-      <Button id="tbdb_evolve" onClick="TBDB_UI_Button" fontSize="12" colors="#8B6A28|#AC8233|#655017|#444444">EVOLUIR</Button>
-      <Button id="tbdb_buy" onClick="TBDB_UI_Button" fontSize="12" colors="#286044|#347A56|#1D4832|#444444">COMPRAR MEIO</Button>
-      <Button id="tbdb_remove" onClick="TBDB_UI_Button" fontSize="12" colors="#8A3434|#A54444|#632626|#444444">REMOVER MEIO</Button>
-      <Button id="tbdb_open_terrain" onClick="TBDB_UI_Button" fontSize="12" colors="#745328|#906B38|#513B1C|#444444">TERRENOS</Button>
-    </GridLayout>
-    <Text preferredHeight="18" fontSize="11" fontStyle="Bold" color="#B8CFDF">RECURSOS</Text>
-    <GridLayout constraint="FixedColumnCount" constraintCount="4" cellSize="108 31" spacing="4 3">
-      <Button id="tbdb_coin" onClick="TBDB_UI_Button" fontSize="11" colors="#8B7A20|#AC972C|#655817|#444444">+1 MOEDA</Button>
-      <Button id="tbdb_draw" onClick="TBDB_UI_Button" fontSize="11" colors="#286A60|#348276|#1D4B45|#444444">COMPRAR 1</Button>
-      <Button id="tbdb_skull" onClick="TBDB_UI_Button" fontSize="11" colors="#555E6B|#707B8A|#3D444F|#444444">CAVEIRA</Button>
-      <Button id="tbdb_military_damage" onClick="TBDB_UI_Button" fontSize="11" colors="#A75C25|#C77B3C|#804319|#444444">2 DANO MB</Button>
-    </GridLayout>
-    <Text preferredHeight="18" fontSize="11" fontStyle="Bold" color="#B8CFDF">MAPAS</Text>
-    <GridLayout constraint="FixedColumnCount" constraintCount="4" cellSize="108 30" spacing="4 3">
-      <Button id="tbdb_map_buy" onClick="TBDB_UI_Button" fontSize="10" colors="#574365|#735B87|#3E304B|#444444">COMPRAR MAPA</Button>
-      <Button id="tbdb_map_remove" onClick="TBDB_UI_Button" fontSize="10" colors="#574365|#735B87|#3E304B|#444444">REMOVER MAPA</Button>
-      <Button id="tbdb_map_equip" onClick="TBDB_UI_Button" fontSize="10" colors="#574365|#735B87|#3E304B|#444444">EQUIPAR MAPA</Button>
-      <Button id="tbdb_map_unequip" onClick="TBDB_UI_Button" fontSize="10" colors="#574365|#735B87|#3E304B|#444444">DEVOLVER MAPA</Button>
-    </GridLayout>
-    <Text preferredHeight="18" fontSize="11" fontStyle="Bold" color="#B8CFDF">HABILIDADES DA TORRE / ALVO</Text>
-    <GridLayout constraint="FixedColumnCount" constraintCount="5" cellSize="84 29" spacing="3 2">
-      <Button id="tbdb_afastar" onClick="TBDB_UI_Button" fontSize="10" colors="#315E83|#3D759F|#23435F|#444444">Afastar</Button>
-      <Button id="tbdb_medo" onClick="TBDB_UI_Button" fontSize="10" colors="#6D4A78|#80598B|#50375A|#444444">Medo</Button>
-      <Button id="tbdb_congelar" onClick="TBDB_UI_Button" fontSize="10" colors="#39718A|#4A8AA6|#285367|#444444">Congelar</Button>
-      <Button id="tbdb_queimar" onClick="TBDB_UI_Button" fontSize="10" colors="#A85A2B|#C46F38|#804220|#444444">Queimar</Button>
-      <Button id="tbdb_queimar_plus" onClick="TBDB_UI_Button" fontSize="10" colors="#A23F36|#C45146|#77302A|#444444">Queimar+</Button>
-    </GridLayout>
-    <Text id="tbdb_hint" preferredHeight="32" fontSize="10" color="#AAB6C2">Clique nas cartas para selecioná-las. A vida dos inimigos é atualizada nos marcadores vermelhos da trilha.</Text>
+    <Text id="tbdb_hint" preferredHeight="32" fontSize="10" color="#AAB6C2">Arraste cartas para CAMPO, TRILHA, RECURSOS, LOJA ou INVENTÁRIO. Clique em DECK/DESCARTE para ver a ordem completa.</Text>
   </VerticalLayout>
 </Panel>
 
@@ -1956,7 +1922,7 @@ local UI_XML = [[
       <Text fontSize="21" fontStyle="Bold" color="#F0D49A">TERRENOS | PROPRIEDADES</Text>
       <Button id="tbdb_terrain_back" onClick="TBDB_UI_Button" preferredWidth="100" fontSize="12" colors="#555E6B|#707B8A|#3D444F|#444444">VOLTAR</Button>
     </HorizontalLayout>
-    <Text id="tbdb_terrain_summary" preferredHeight="70" fontSize="12" color="#E5DCCB">Loja vazia. Inventário vazio. Três espaços livres.</Text>
+    <Text id="tbdb_terrain_summary" preferredHeight="70" fontSize="12" color="#E5DCCB">Loja central: três ofertas compartilhadas. Cada jogador pode equipar um terreno e manter os outros no inventário.</Text>
     <Text preferredHeight="18" fontSize="11" fontStyle="Bold" color="#E5C98E">CADASTRAR OFERTA (ADMINISTRADOR)</Text>
     <InputField id="tbdb_terrain_name" onEndEdit="TBDB_UI_TerrainFieldChanged" preferredHeight="30" placeholder="Nome do terreno" textColor="#FFFFFF"></InputField>
     <GridLayout constraint="FixedColumnCount" constraintCount="2" cellSize="218 30" spacing="5 3">
@@ -1965,17 +1931,24 @@ local UI_XML = [[
     </GridLayout>
     <InputField id="tbdb_terrain_effect" onEndEdit="TBDB_UI_TerrainFieldChanged" preferredHeight="30" placeholder="Descrição / efeito" textColor="#FFFFFF"></InputField>
     <Button id="tbdb_terrain_add" onClick="TBDB_UI_AddTerrain" preferredHeight="34" fontSize="13" colors="#745328|#906B38|#513B1C|#444444">ADICIONAR À LOJA</Button>
-    <Text preferredHeight="18" fontSize="11" fontStyle="Bold" color="#E5C98E">AÇÕES SOBRE TERRENO SELECIONADO</Text>
-    <GridLayout constraint="FixedColumnCount" constraintCount="2" cellSize="218 34" spacing="5 3">
-      <Button id="tbdb_terrain_buy" onClick="TBDB_UI_Button" fontSize="12" colors="#286044|#347A56|#1D4832|#444444">COMPRAR TERRENO</Button>
-      <Button id="tbdb_terrain_equip" onClick="TBDB_UI_Button" fontSize="12" colors="#315E83|#3D759F|#23435F|#444444">INSTALAR EM ESPAÇO LIVRE</Button>
-      <Button id="tbdb_terrain_unequip1" onClick="TBDB_UI_Button" fontSize="11" colors="#555E6B|#707B8A|#3D444F|#444444">DEVOLVER ESPAÇO 1</Button>
-      <Button id="tbdb_terrain_unequip2" onClick="TBDB_UI_Button" fontSize="11" colors="#555E6B|#707B8A|#3D444F|#444444">DEVOLVER ESPAÇO 2</Button>
-      <Button id="tbdb_terrain_unequip3" onClick="TBDB_UI_Button" fontSize="11" colors="#555E6B|#707B8A|#3D444F|#444444">DEVOLVER ESPAÇO 3</Button>
-    </GridLayout>
+    <Text preferredHeight="48" fontSize="11" color="#E5DCCB">A compra e instalação são feitas arrastando as cartas: loja central → inventário pessoal → terreno ativo. Arraste o terreno ativo de volta ao inventário para retirar.</Text>
     <Text preferredHeight="54" fontSize="10" color="#B7AE9E">O catálogo e os preços de terrenos não aparecem no PDF de regras. O administrador define as ofertas. Renda configurada entra na Fase de Moedas. Sem renda, o terreno é apenas propriedade/equipamento visual.</Text>
   </VerticalLayout>
 </Panel>
+</Panel>
+
+<Panel id="tbdb_deck_panel" active="false" rectAlignment="UpperLeft" width="620" height="780" offsetXY="500 -12" color="#101923F4" padding="12 12 12 12">
+  <VerticalLayout spacing="6" childForceExpandWidth="true" childForceExpandHeight="false">
+    <HorizontalLayout preferredHeight="34" spacing="6">
+      <Text id="tbdb_deck_title" fontSize="19" fontStyle="Bold" color="#F4F6F8">DECK DO JOGADOR</Text>
+      <Button id="tbdb_deck_close" onClick="TBDB_UI_DeckClose" preferredWidth="84" fontSize="11" colors="#555E6B|#707B8A|#3D444F|#444444">FECHAR</Button>
+    </HorizontalLayout>
+    <VerticalScrollView id="tbdb_deck_scroll" preferredHeight="690" vertical="true" horizontal="false" movementType="Clamped" scrollSensitivity="28" verticalScrollbarVisibility="Permanent">
+      <VerticalLayout childForceExpandWidth="true" childForceExpandHeight="false" spacing="2">
+        <Text id="tbdb_deck_content" preferredHeight="900" fontSize="13" alignment="UpperLeft" color="#E2E8EE">Clique no deck de qualquer jogador para ver a rotação completa, a mão, a trilha e os inventários.</Text>
+      </VerticalLayout>
+    </VerticalScrollView>
+  </VerticalLayout>
 </Panel>
 ]]
 
@@ -2039,6 +2012,55 @@ local function local_to_world(pid, dx, dz, y)
     y=(y or CARD_Y),
     z=p.z + r.z*dx + fw.z*dz,
   }
+end
+
+local function table_world(x,z,y)
+  return {x=tonumber(x) or 0,y=tonumber(y) or CARD_Y,z=tonumber(z) or 0}
+end
+
+local function player_layout(pid)
+  local f=seat_frame(pid)
+  local side=math.abs(f.forward.x or 0)>math.abs(f.forward.z or 0)
+  return {
+    side=side,
+    -- Every player occupies a distinct corner quadrant. The local X offset
+    -- follows the seat's right vector, so the same mat rotates to NW/NE/SE/SW.
+    origin_dx=-6.70,
+    hand_dx=-6.70,
+    field_dx=-6.70,
+    action_dx=-6.70,
+    track_dx=-6.70,
+    deck_dx=-9.25,
+    discard_dx=-9.25,
+    discard_piles_dz=6.35,
+    hand_dz=0.20,
+    field_dz=2.20,
+    track_dz={3.70,4.60,5.50,6.40},
+    track_x_step=0.70,
+    track_cols=5,
+    field_scale={1.05,0.10,1.47},
+    hand_scale={1.20,0.10,1.68},
+    field_step=1.18,
+    hand_step=1.35,
+    action_dz=1.25,
+    piles_dz=7.40,
+    map_x=-9.25,
+    map_slot_dz=2.50,
+    map_inventory_dz=5.20,
+    terrain_x=-3.75,
+    terrain_slot_dz=2.50,
+    terrain_inventory_dz=5.20,
+    track_scale={0.68,0.05,0.86},
+    enemy_scale={0.68,0.09,0.86},
+    pile_scale={0.78,0.06,0.72},
+    map_scale={0.86,0.08,1.20},
+    inventory_scale={0.70,0.06,0.98},
+    terrain_scale={0.90,0.06,1.22},
+  }
+end
+
+local function in_rect(x,z,cx,cz,hw,hd)
+  return math.abs(x-cx)<=hw and math.abs(z-cz)<=hd
 end
 
 local function seat_rotation(pid)
@@ -2348,10 +2370,25 @@ local function add_click_overlay(obj, width, height, tooltip)
   end)
 end
 
-local function add_enemy_click(obj)
-  -- apply_block_properties already cleared stale buttons and drew the live
-  -- ASCII panel. Add only the transparent click surface, never clear again.
-  add_click_overlay(obj, 820, 1100, "Clique para selecionar este inimigo como alvo")
+local function add_enemy_click(obj,status)
+  pcall(function()
+    obj.createButton({
+      click_function="TBDB_UI_CardClick", function_owner=Global,
+      label="", position={0,0.058,0}, width=1450, height=2050, font_size=1,
+      color={r=0,g=0,b=0,a=0.015}, font_color={r=1,g=1,b=1,a=0},
+      tooltip="Clique para selecionar este inimigo como alvo",
+    })
+  end)
+  pcall(function()
+    obj.createButton({
+      click_function="TBDB_UI_CardClick", function_owner=Global,
+      label=tostring(status or "HP —"), position={0,0.066,0.34},
+      width=780,height=190,font_size=38,
+      color={r=0.22,g=0.025,b=0.035,a=0.96},
+      font_color={r=1,g=0.95,b=0.92,a=1},
+      tooltip="HP atual / máximo · armadura · posição na fila",
+    })
+  end)
 end
 
 local function apply_card_properties(obj,key,name,description,pos,scale,rotation,opts)
@@ -2368,7 +2405,7 @@ local function apply_card_properties(obj,key,name,description,pos,scale,rotation
   pcall(function() obj.locked = opts.locked == true end)
   pcall(function() obj.interactable = opts.interactable ~= false end)
   clear_object_buttons(obj)
-  if opts.enemy_click then add_enemy_click(obj)
+  if opts.enemy_click then add_enemy_click(obj,opts.enemy_status)
   elseif opts.selectable then add_click_overlay(obj, opts.click_width or 1450, opts.click_height or 2050, opts.click_tooltip or "Clique para selecionar esta carta") end
 end
 
@@ -2489,6 +2526,42 @@ local function add_text_label(obj,label,font_size,font_color,card_face)
   end
 end
 
+local function add_track_grid_buttons(obj,opts)
+  opts=opts or {}
+  local cols=tonumber(opts.track_cols) or 5
+  local rows=tonumber(opts.track_rows) or 4
+  local total=tonumber(opts.track_total) or (cols*rows)
+  local dx_step=tonumber(opts.track_x_step) or 0.70
+  local dz_step=tonumber(opts.track_z_step) or 0.90
+  local top_y=0.04
+  pcall(function() top_y=(tonumber(obj.getScale().y) or 0.05)*0.5+0.012 end)
+  for row=1,rows do
+    for col=1,cols do
+      local index=(row-1)*cols+col
+      if index<=total then
+        local x=(col-(cols+1)/2)*dx_step
+        local z=(row-(rows+1)/2)*dz_step
+        pcall(function()
+          obj.createButton({
+            click_function="TBDB_UI_NoOp",function_owner=Global,
+            label=string.format("%02d",index),
+            position={x,top_y,z},width=250,height=230,font_size=42,
+            color={r=0.16,g=0.19,b=0.22,a=0.88},
+            font_color={r=0.95,g=0.84,b=0.58,a=1},
+            tooltip="Casa "..tostring(index).." da trilha",
+          })
+        end)
+      end
+    end
+  end
+  pcall(function()
+    obj.createButton({click_function="TBDB_UI_NoOp",function_owner=Global,
+      label="TRILHA DOS INIMIGOS",position={0,top_y,-1.78},width=1150,height=145,
+      font_size=25,color={r=0.12,g=0.16,b=0.20,a=0.96},
+      font_color={r=0.98,g=0.95,b=0.88,a=1},tooltip="Arraste uma carta da mão para uma casa numerada"})
+  end)
+end
+
 local function apply_block_properties(obj,key,name,description,color,pos,scale,rotation,opts)
   opts=opts or {}
   set_memo(obj,key)
@@ -2503,8 +2576,14 @@ local function apply_block_properties(obj,key,name,description,color,pos,scale,r
   pcall(function() obj.locked=opts.locked==true end)
   pcall(function() obj.interactable=opts.interactable~=false end)
   clear_object_buttons(obj)
-  add_text_label(obj,opts.label or name,opts.font_size,opts.font_color,false)
-  if opts.enemy_click then add_enemy_click(obj)
+  if opts.track_grid then
+    add_track_grid_buttons(obj,opts)
+  else
+    add_text_label(obj,opts.label or name,opts.font_size,opts.font_color,false)
+  end
+  if opts.enemy_click then add_enemy_click(obj,opts.enemy_status)
+  elseif opts.deck_view then
+    pcall(function() obj.createButton({click_function="TBDB_UI_DeckClick",function_owner=Global,label="",position={0,0.055,0},width=1300,height=1750,font_size=1,color={r=0,g=0,b=0,a=0.02},font_color={r=1,g=1,b=1,a=0},tooltip="Clique para inspecionar a ordem completa do deck"}) end)
   elseif opts.selectable then add_click_overlay(obj, opts.click_width or 900, opts.click_height or 1200, opts.click_tooltip or "Clique para selecionar") end
 end
 
@@ -2535,281 +2614,226 @@ local function ensure_block(found, used, key, name, description, color, pos, sca
   return nil
 end
 
-local function marker(found,used,pid,key,label,dx,dz,scale,tint)
-  local memo = "ZONE|" .. pid .. "|" .. key
-  ensure_block(found,used,memo,label,label,tint or {r=0.23,g=0.27,b=0.31},
+local function marker(found,used,pid,key,label,dx,dz,scale,tint,font_size)
+  local memo="ZONE|"..pid.."|"..key
+  ensure_block(found,used,memo,key,label,tint or {r=0.20,g=0.24,b=0.29},
     local_to_world(pid,dx,dz,0.98),scale or ZONE_SCALE,seat_rotation(pid),
-    {locked=true,interactable=false,label=label,font_size=34,font_color={r=0.95,g=0.96,b=0.98}})
+    {locked=true,interactable=false,label=label,font_size=font_size or 25,font_color={r=0.96,g=0.97,b=0.99}})
 end
 
-local function marker_set(found,used,pid)
-  marker(found,used,pid,"FIELD","+------------------+\n|       CAMPO      |\n|   [ TORRES ]     |\n+------------------+",0,4.15,{4.9,0.04,0.42},{r=0.14,g=0.31,b=0.43})
-  marker(found,used,pid,"COIN","+---------+\n| +1 $   |\n| MOEDA  |\n+---------+",-8.25,3.45,{1.65,0.04,1.02},{r=0.48,g=0.36,b=0.12})
-  marker(found,used,pid,"DRAW","+---------+\n|  DRAW   |\n| +1 CARTA|\n+---------+",-8.25,5.10,{1.65,0.04,1.02},{r=0.18,g=0.39,b=0.36})
-  marker(found,used,pid,"EVOLVE","+---------+\n|  EVO    |\n| EVOLUIR |\n+---------+",-8.25,0.90,{1.65,0.04,1.02},{r=0.43,g=0.32,b=0.14})
-  marker(found,used,pid,"DISCARD","+---------+\n|  LIXO   |\n| DESCART.|\n+---------+",8.25,0.90,{1.65,0.04,1.02},{r=0.32,g=0.34,b=0.37})
-  marker(found,used,pid,"SKULL","+---------+\n|  SKULL  |\n| CAVEIRA |\n+---------+",8.25,3.45,{1.65,0.04,1.02},{r=0.39,g=0.39,b=0.42})
-  marker(found,used,pid,"MILITARY","+---------+\n|  MB     |\n| 2 DANO  |\n+---------+",8.25,5.10,{1.65,0.04,1.02},{r=0.49,g=0.25,b=0.16})
-  marker(found,used,pid,"BUY","COMPRAR",8.25,13.05,{1.65,0.04,1.02},{r=0.16,g=0.40,b=0.26})
-  marker(found,used,pid,"REMOVE","REMOVER DO MEIO",8.25,15.05,{1.65,0.04,1.02},{r=0.45,g=0.21,b=0.20})
-  marker(found,used,pid,"TRACK","+--------------------------+\n|      TRILHA / FILA       |\n|   [CASAS 01 A 20]        |\n+--------------------------+",0,11.35,{4.3,0.04,0.45},{r=0.28,g=0.25,b=0.19})
-  if pid == ((TBDB_G.ordem and TBDB_G.ordem[1]) or pid) then
-    marker(found,used,pid,"MAP_BUY","COMPRAR MAPA",8.25,16.00,{1.85,0.04,1.05},{r=0.18,g=0.40,b=0.29})
-    marker(found,used,pid,"MAP_REMOVE","REMOVER MAPA",8.25,18.05,{1.85,0.04,1.05},{r=0.44,g=0.23,b=0.22})
-  end
+local function shared_marker(found,used,key,label,x,z,scale,tint,font_size)
+  local memo="SHARED|"..key
+  ensure_block(found,used,memo,key,label,tint or {r=0.20,g=0.24,b=0.29},
+    table_world(x,z,0.98),scale or {4.5,0.035,0.28},{0,0,0},
+    {locked=true,interactable=false,label=label,font_size=font_size or 22,font_color={r=0.96,g=0.97,b=0.99}})
+end
+
+local function marker_set(found,used,pid,P)
+  local L=player_layout(pid)
+  local actions=[=[+---------------------------------------------------------------+
+| CAMPO ^  /  MAO v  | [X] DESC | [$] MOEDA | [>] COMPRA | [#] |
++---------------------------------------------------------------+]=]
+  marker(found,used,pid,"DROP_ACTIONS",actions,L.action_dx,L.action_dz,
+    {6.20,0.035,0.30},{r=0.20,g=0.25,b=0.31},16)
 end
 
 local function add_player_track(found,used,pid,P)
-  local total = TBDB_G.trail_len or 20
-  for house=1,total do
-    local tint={r=0.20,g=0.23,b=0.27}
-    if house==1 then tint={r=0.14,g=0.34,b=0.22} end
-    if house==total then tint={r=0.43,g=0.16,b=0.16} end
-    local key="TRACK|"..pid.."|"..tostring(house)
-    local label=string.format("%02d",house)
-    ensure_block(found,used,key,"Casa "..label,"Trilha de "..pid.." | casa "..label,tint,
-      local_to_world(pid,house_x(house),9.18,TRACK_Y),TRACK_SCALE,seat_rotation(pid),
-      {locked=true,interactable=false,label=label,font_size=30})
-  end
-
-  -- A fila física é ordenada pela prioridade de ataque, uma carta por casa
-  -- visual. A posição lógica real continua impressa no marcador da carta.
-  -- Isso evita que 5–15 inimigos que compartilham pos=1 ocupem o mesmo ponto.
+  local L=player_layout(pid)
+  local cols=L.track_cols
+  local total=math.min(TBDB_G.trail_len or 20,20)
+  local center_z=(L.track_dz[1]+L.track_dz[#L.track_dz])*0.5
+  local board_label="+----------------------+\n| TRILHA DE INIMIGOS   |\n| 20 CASAS  /  5 x 4   |\n| SOLTE TORRES COM HP  |\n+----------------------+"
+  ensure_block(found,used,"TRACKBOARD|"..pid,"TRILHA DOS INIMIGOS DE "..pid,board_label,
+    {r=0.23,g=0.19,b=0.14},local_to_world(pid,L.track_dx,center_z,1.02),
+    {3.60,0.055,3.90},seat_rotation(pid),
+    {locked=true,interactable=false,track_grid=true,track_cols=cols,track_rows=#L.track_dz,
+     track_total=total,track_x_step=L.track_x_step,track_z_step=0.90})
   for i,e in ipairs(P.trilha or {}) do
+    local row=math.floor((i-1)/cols)
+    local col=(i-1)%cols
+    local x=L.track_dx+(col-(cols-1)/2)*L.track_x_step
+    local z=L.track_dz[row+1] or (L.track_dz[#L.track_dz]+0.90*(row+1-#L.track_dz))
     local key="ENEMY|"..pid.."|"..tostring(e.uid)
-    local lane=math.floor((i-1)/total)
-    local slot=((i-1)%total)+1
-    local z = lane==0 and 8.05 or (lane==1 and 10.42 or (lane==2 and 6.67 or 11.72))
-    local label=card_label(e,"enemy")
-      .."\nFILA "..tostring(i).." | CASA "..tostring(e.pos or 1)
+    local status="HP "..tostring(e.hp or 0).."/"..tostring(e.hp_max or e.hp or 0)
+      .." | ARM "..tostring(e.armadura or 0).." | FILA "..tostring(i)
     local selected=(P.target_uid==e.uid)
-    local tint=selected and {r=0.94,g=0.74,b=0.22} or {r=0.62,g=0.16,b=0.15}
-    ensure_block(found,used,key,e.nome.." | HP "..tostring(e.hp),"INIMIGO NA FILA\n"..label,tint,
-      local_to_world(pid,house_x(slot),z,CARD_Y),ENEMY_SCALE,seat_rotation(pid),
-      {locked=true,interactable=true,enemy_click=true,label=label,font_size=34,
-       font_color={r=1,g=0.95,b=0.90}})
+    ensure_block(found,used,key,e.nome,"INIMIGO | "..e.nome.."\n"..status,
+      {r=1,g=1,b=1},local_to_world(pid,x,z,1.24),L.enemy_scale,seat_rotation(pid),
+      {locked=true,interactable=true,card_face=true,card_name=e.nome,enemy_click=true,
+       enemy_status=(selected and "> " or "")..status})
   end
   for i,t in ipairs(P.trilha_torres or {}) do
-    local physical_uid=(t._card_instance and t._card_instance.uid) or t.source_uid
-    local key=physical_uid and ("CARD|"..pid.."|"..tostring(physical_uid)) or ("TRAILTOWER|"..pid.."|"..tostring(t.uid))
-    local label="+---------+\n| DEFESA  |\n| HP "..tostring(t.hp).."/"..tostring(t.hp_max).." |\n+---------+"
-    ensure_block(found,used,key,t.nome,"Torre defensiva na trilha",{r=0.70,g=0.49,b=0.13},
-      local_to_world(pid,house_x(t.pos),9.88+(i%2)*0.42,CARD_Y),{0.82,0.09,1.10},seat_rotation(pid),
-      {locked=true,interactable=false,label=label,font_size=30})
-  end
-  local top=P.enemy_pile and P.enemy_pile[1]
-  if top then
-    local key="PILEENEMY|"..pid.."|"..tostring(top.uid)
-    local label="PILHA\n"..card_label(top,"enemy")
-    ensure_block(found,used,key,"Próximo inimigo: "..top.nome,"TOPO DA PILHA\n"..label,
-      {r=0.47,g=0.14,b=0.14},local_to_world(pid,10.45,9.12,CARD_Y),{1.22,0.10,1.64},seat_rotation(pid),
-      {locked=true,interactable=true,enemy_click=true,label=label,font_size=42})
+    local uid=(t._card_instance and t._card_instance.uid) or t.source_uid or t.uid or i
+    local col=(i-1)%2
+    local row=math.floor((i-1)/2)
+    local x=L.track_dx+(col==0 and -1.15 or 1.15)
+    local z=L.track_dz[#L.track_dz]+1.05+row*0.78
+    local label="DEFESA\n"..t.nome.."\nHP "..tostring(t.hp).."/"..tostring(t.hp_max)
+    ensure_block(found,used,"TRAILTOWER|"..pid.."|"..tostring(uid),t.nome,label,{r=0.70,g=0.50,b=0.16},
+      local_to_world(pid,x,z,1.20),{0.82,0.05,0.78},seat_rotation(pid),
+      {locked=true,interactable=false,label=label,font_size=19})
   end
 end
 
 local function add_hand(found,used,pid,P)
+  local L=player_layout(pid)
   local cards=P.hand or {}
   local count=#cards
-  local step=2.18
-  if count>1 then step=math.min(step,12.0/(count-1)) end
+  local step=L.hand_step
+  if count>1 then step=math.min(step,8.6/(count-1)) end
   for i,card in ipairs(cards) do
     local key="CARD|"..pid.."|"..tostring(card.uid)
-    local label=card_label(card)
-    local tint={r=1,g=1,b=1}
-    local x=(i-(count+1)/2)*step
-    local card_rotation=seat_rotation(pid)
-    ensure_block(found,used,key,card.nome,"TBDb | "..pid.." | "..card.nome.." | "..tostring(card.tipo).."\n"..tostring(card.efeito or ""),tint,
-      local_to_world(pid,x,1.35,CARD_Y),CARD_SCALE,card_rotation,
-      {locked=false,interactable=true,label=label,font_size=72,card_face=true,selectable=true})
+    local x=L.hand_dx+(i-(count+1)/2)*step
+    ensure_block(found,used,key,card.nome,"MÃO DE "..pid.." | "..card.nome.." | "..tostring(card.tipo),
+      {r=1,g=1,b=1},local_to_world(pid,x,L.hand_dz,1.34),L.hand_scale,seat_rotation(pid),
+      {locked=false,interactable=true,label=card_label(card),font_size=68,card_face=true,selectable=true})
   end
 end
 
 local function add_field(found,used,pid,P)
+  local L=player_layout(pid)
   local entries={}
-  for _,t in ipairs(P.campo or {}) do
-    entries[#entries+1]={kind="tower",card=t._card_instance or t,source=t}
-  end
-  for _,card in ipairs(P.used or {}) do
-    entries[#entries+1]={kind="resource",card=card,source=card}
-  end
+  for _,t in ipairs(P.campo or {}) do entries[#entries+1]={kind="tower",card=t._card_instance or t,source=t} end
+  for _,card in ipairs(P.used or {}) do entries[#entries+1]={kind="resource",card=card,source=card} end
   local count=#entries
-  local step=count>1 and math.min(2.26,12.0/(count-1)) or 0
+  local step=count>1 and math.min(L.field_step,8.4/(count-1)) or 0
   for i,entry in ipairs(entries) do
     local source,card=entry.source,entry.card
     local physical_uid=(source._card_instance and source._card_instance.uid) or source.source_uid or card.uid
     local key=physical_uid and ("CARD|"..pid.."|"..tostring(physical_uid)) or ("FIELD|"..pid.."|"..tostring(source.uid or i))
+    local x=L.field_dx+(i-(count+1)/2)*step
+    local desc=entry.kind=="resource" and "RECURSO USADO" or "TORRE EM CAMPO"
     local label=card_label(card)
     if entry.kind=="tower" and source.desativada then label=label.."\nDESATIVADA" end
     if entry.kind=="resource" then label="USADA\n"..label end
-    local x=(i-(count+1)/2)*step
-    local tint=(entry.kind=="tower" and source.desativada) and {r=0.30,g=0.32,b=0.34} or card_color(card,"field")
-    local caption=entry.kind=="resource" and "RECURSO USADO" or "TORRE JOGADA"
-    ensure_block(found,used,key,card.nome,"TBDb | "..caption.." | "..card.nome.."",tint,
-      local_to_world(pid,x,5.85,CARD_Y),CARD_SCALE,seat_rotation(pid),
-      {locked=true,interactable=false,label=label,font_size=72,card_face=true})
+    ensure_block(found,used,key,card.nome,desc.." | "..card.nome,{r=1,g=1,b=1},
+      local_to_world(pid,x,L.field_dz,1.34),L.field_scale,seat_rotation(pid),
+      {locked=true,interactable=false,label=label,font_size=66,card_face=true})
   end
 end
 
 local function add_piles(found,used,pid,P)
-  local top_discard=P.discard and P.discard[#P.discard]
-  local pile_defs={
-    {key="DECK",name="DECK",count=#(P.deck or {}),label="+-----------+\n|  [|||]    |\n|   DECK    |\n| "..tostring(#(P.deck or {})).." CARTAS |\n+-----------+",dx=-10.5,dz=0.95,color={r=0.17,g=0.25,b=0.36},scale=TOKEN_SCALE},
-    {key="DISCARD",name="DESCARTE",count=#(P.discard or {}),label="+-----------+\n|  [ X ]    |\n| DESCARTE  |\n| "..tostring(#(P.discard or {})).." CARTAS |\n+-----------+",dx=10.5,dz=0.95,color={r=0.31,g=0.34,b=0.37},scale=TOKEN_SCALE},
-    {key="COINS",name="MOEDAS",count=P.coins or 0,label="+----------------+\n|    $$$  "..tostring(P.coins or 0).." |\n| BANCO "..tostring(P.bank or 0).."       |\n+----------------+",dx=0,dz=3.20,color={r=0.55,g=0.42,b=0.13},scale={1.85,0.08,0.72}},
+  local L=player_layout(pid)
+  local defs={
+    {kind="DECK",name="DECK",label="+-------------+\n|  [|||]      |\n| DECK / DRAW |\n| "..tostring(#(P.deck or {})).." CARTAS   |\n| PROXIMA: TOPO |\n+-------------+",dx=L.deck_dx,dz=L.piles_dz,color={r=0.17,g=0.25,b=0.36}},
+    {kind="DISCARD",name="DESCARTE",label="+-------------+\n|  [ X ]      |\n| DESCARTE    |\n| "..tostring(#(P.discard or {})).." CARTAS   |\n| TOPO = MAIS RECENTE |\n+-------------+",dx=L.discard_dx,dz=L.discard_piles_dz,color={r=0.31,g=0.34,b=0.37}},
   }
-  for _,p in ipairs(pile_defs) do
-    local key="PILE|"..pid.."|"..p.key
-    ensure_block(found,used,key,p.name.." | "..tostring(p.count),p.label,p.color,
-      local_to_world(pid,p.dx,p.dz,CARD_Y),p.scale or TOKEN_SCALE,seat_rotation(pid),
-      {locked=true,interactable=false,label=p.label,font_size=32})
+  for _,item in ipairs(defs) do
+    local key="PILE|"..pid.."|"..item.kind
+    ensure_block(found,used,key,item.name,item.label,item.color,
+      local_to_world(pid,item.dx,item.dz,1.10),L.pile_scale,seat_rotation(pid),
+      {locked=true,interactable=true,label=item.label,font_size=22,deck_view=true})
   end
-  -- Mapa atual já aparece no espaço físico de mapas e no HUD; não duplicar peça aqui.
-  local enemy_pile_label="PILHA\n"..tostring(#(P.enemy_pile or {})).." cartas"
-  ensure_block(found,used,"PILE|"..pid.."|ENEMYPILE","INIMIGOS | "..tostring(#(P.enemy_pile or {})),enemy_pile_label,
-    {r=0.45,g=0.17,b=0.16},local_to_world(pid,10.45,11.25,CARD_Y),{1.50,0.10,2.05},seat_rotation(pid),
-    {locked=true,interactable=false,label=enemy_pile_label,font_size=32})
 end
 
 local function add_market_physical(found,used)
-  local anchor_pid=(TBDB_G.ordem and TBDB_G.ordem[1]) or "White"
-  local market_count=math.min(#(TBDB_G.market or {}),5)
-  for i,card in ipairs(TBDB_G.market or {}) do
-    local key="MARKET|"..tostring(card.uid)
-    local prices={}
-    for _,pid in ipairs(TBDB_G.ordem or {}) do
-      local P=TBDB_G.players[pid]
-      local cost=(P and TBDB.cost_for_player and TBDB.cost_for_player(P,card)) or (card.custo or 0)
-      prices[#prices+1]=pid.." "..tostring(cost)
+  local market=TBDB_G.market or {}
+  -- Five central tower offers. They are shared by every seated player.
+  for i=1,5 do
+    local card=market[i]
+    local x=(i-3)*2.02
+    local key=card and ("MARKET|"..tostring(card.uid)) or ("MARKET|EMPTY|"..tostring(i))
+    if card then
+      ensure_block(found,used,key,card.nome,"LOJA CENTRAL DE TORRES | "..card.nome.." | PREÇO "..tostring(card.custo or 0),
+        {r=1,g=1,b=1},table_world(x,-1.78,CARD_Y),{1.52,0.10,2.12},{0,0,0},
+        {locked=false,interactable=true,label=card_label(card,"shop"),font_size=65,card_face=true,selectable=true})
+    else
+      local label="TORRE\nSEM OFERTA\n"..tostring(i)
+      ensure_block(found,used,key,"Espaço vazio da loja",label,{r=0.20,g=0.26,b=0.33},
+        table_world(x,-1.78,CARD_Y),{1.52,0.05,2.12},{0,0,0},{locked=true,interactable=false,label=label,font_size=23})
     end
-    local price_line=(#prices>0) and table.concat(prices," | ") or ("Base "..tostring(card.custo or 0))
-    local label=card_label(card,"shop").."\nPREÇO: "..price_line
-    local x=-4.9+(i-1)*2.45
-    ensure_block(found,used,key,card.nome,"LOJA DO MEIO | "..card.nome.." | "..tostring(card.efeito or ""),{r=1,g=1,b=1},
-      local_to_world(anchor_pid,x,13.05,CARD_Y),MARKET_SCALE,seat_rotation(anchor_pid),
-      {locked=false,interactable=true,label=label,font_size=70,card_face=true,selectable=true})
+  end
+  shared_marker(found,used,"CENTRAL_TOWER_MARKET","LOJA CENTRAL DE TORRES  |  5 OFERTAS PARA TODOS",0,-3.12,{9.55,0.035,0.27},{r=0.12,g=0.30,b=0.45},20)
+end
+
+local function add_map_zones(found,used,pid,P)
+  local L=player_layout(pid)
+  local slots=P.map_slots or {}
+  for slot=1,2 do
+    local card=slots[slot]
+    local x=L.map_x
+    local z=L.map_slot_dz+(slot-1)*1.35
+    local key="MAPSLOT|"..pid.."|"..tostring(slot)
+    if card then
+      ensure_block(found,used,key,card.nome,"MAPA EQUIPADO | "..card.nome.." | "..tostring(card.efeito or ""),
+        {r=1,g=1,b=1},local_to_world(pid,x,z,CARD_Y),L.map_scale,seat_rotation(pid),
+        {locked=(slot==1),interactable=(slot==2),label=card_label(card,"map"),font_size=31,card_face=true,card_name=card.nome})
+    else
+      local label="MAPA "..slot.."\nVAZIO\nSOLTE AQUI"
+      ensure_block(found,used,key,"Espaço de mapa "..slot,label,{r=0.24,g=0.20,b=0.31},
+        local_to_world(pid,x,z,CARD_Y),L.map_scale,seat_rotation(pid),
+        {locked=true,interactable=false,label=label,font_size=21})
+    end
+  end
+  for i,card in ipairs(P.map_inventory or {}) do
+    local z=L.map_inventory_dz+(i-1)*1.10
+    local key="MAPINV|"..pid.."|"..tostring(card.uid)
+    ensure_block(found,used,key,card.nome,"INVENTÁRIO DE MAPAS | "..card.nome,
+      {r=1,g=1,b=1},local_to_world(pid,L.map_x,z,CARD_Y),L.inventory_scale,seat_rotation(pid),
+      {locked=false,interactable=true,label=card_label(card,"map"),font_size=21,card_face=true,card_name=card.nome,selectable=true})
   end
 end
 
-local function add_map_zones(found, used, pid, P)
-  local slots = P.map_slots or {}
-  for slot=1,2 do
-    local card = slots[slot]
-    local dx = slot == 1 and -5.85 or -3.55
-    local key = "MAPSLOT|" .. pid .. "|" .. tostring(slot)
-    if card then
-      local desc = tostring(card.efeito or "Efeito do mapa")
-      local deck_text = ""
-      if type(card.deck)=="table" then
-        local parts={}
-        for _,entry in ipairs(card.deck) do parts[#parts+1]=tostring(entry[2] or 1).."x "..tostring(entry[1] or "carta") end
-        deck_text=table.concat(parts,", ")
-      end
-      if deck_text=="" and card.tipo=="mapa_inicial" then
-        local base=TBDB.MAPAS and TBDB.MAPAS[string.lower(card.nome or "")]
-        if base and type(base.deck)=="table" then
-          local parts={}
-          for _,entry in ipairs(base.deck) do parts[#parts+1]=tostring(entry[2] or 1).."x "..tostring(entry[1] or "carta") end
-          deck_text=table.concat(parts,", ")
-        end
-      end
-      local note=desc .. (deck_text~="" and ("\nDeck: "..deck_text) or "")
-      ensure_block(found,used,key,card.nome,"MAPA EQUIPADO | "..card.nome.."\n"..note,
-        {r=1,g=1,b=1},local_to_world(pid,dx,-2.10,CARD_Y),{1.45,0.10,2.00},seat_rotation(pid),
-        {locked=true,interactable=false,card_face=true,card_name=card.nome})
-    else
-      ensure_block(found,used,key,"Espaço de mapa "..tostring(slot),"MAPA "..tostring(slot).." | VAZIO",
-        {r=0.22,g=0.19,b=0.29},local_to_world(pid,dx,-2.10,CARD_Y),{1.45,0.10,2.00},seat_rotation(pid),
-        {locked=true,interactable=false,label="MAPA "..tostring(slot).."\nVAZIO",font_size=28})
-    end
-  end
-  local inventory = P.map_inventory or {}
-  for i, card in ipairs(inventory) do
-    local key = "MAPINV|" .. pid .. "|" .. tostring(card.uid)
-    local x = -5.0 + ((i-1)%5)*1.75
-    local z = -4.75 + math.floor((i-1)/5)*0.35
-    ensure_block(found,used,key,card.nome,"INVENTÁRIO DE MAPAS | "..card.nome.." | "..tostring(card.efeito or ""),
-      {r=1,g=1,b=1},local_to_world(pid,x,z,CARD_Y),{1.35,0.10,1.88},seat_rotation(pid),
-      {locked=false,interactable=true,card_face=true,card_name=card.nome,selectable=true})
+local function terrain_ascii(card,slot)
+  local name=string.upper(tostring(card and card.nome or "TERRENO"))
+  return "+----------------+\n|  /\\  /\\  /\\ |\n| /__\\/__\\/__\\|\n| TERRENO "..tostring(slot or "-").." |\n| "..trim_text(name,14).." |\n| $"..tostring(card and card.custo or 0).."  +"..tostring(card and card.renda or 0).."/T |\n+----------------+"
+end
+
+local function add_terrain_zones(found,used,pid,P)
+  local L=player_layout(pid)
+  local card=P.terrain_slot or (P.terrain_slots and P.terrain_slots[1])
+  local key="TERRAINSLOT|"..pid
+  local label=card and terrain_ascii(card,1) or "+----------------+\n| TERRENO ATIVO   |\n|     VAZIO       |\n| 1 POR JOGADOR   |\n+----------------+"
+  ensure_block(found,used,key,card and card.nome or "Terreno ativo","TERRENO DE "..pid.." | arraste para o inventário para retirar",{r=0.40,g=0.29,b=0.16},
+    local_to_world(pid,L.terrain_x,L.terrain_slot_dz,CARD_Y),L.terrain_scale,seat_rotation(pid),
+    {locked=not card,interactable=true,label=label,font_size=23})
+  for i,item in ipairs(P.terrain_inventory or {}) do
+    local z=L.terrain_inventory_dz+(i-1)*1.10
+    local ikey="TERRAININV|"..pid.."|"..tostring(item.uid)
+    ensure_block(found,used,ikey,item.nome,"INVENTÁRIO DE TERRENOS | "..item.nome.." | ARRASTE PARA TERRENO ATIVO",
+      {r=0.55,g=0.39,b=0.19},local_to_world(pid,L.terrain_x,z,CARD_Y),L.inventory_scale,seat_rotation(pid),
+      {locked=false,interactable=true,label=terrain_ascii(item,"INV"),font_size=20,selectable=true})
   end
 end
 
 local function add_map_shop_physical(found,used)
-  local anchor_pid=(TBDB_G.ordem and TBDB_G.ordem[1]) or "White"
+  local shop=TBDB_G.map_shop or {}
   for i=1,3 do
-    local card=(TBDB_G.map_shop or {})[i]
-    local x=-2.70+(i-1)*2.70
+    local card=shop[i]
+    local x=-4.25+(i-1)*1.70
+    local key=card and ("MAPSHOP|"..tostring(card.uid)) or ("MAPSHOP|EMPTY|"..tostring(i))
     if card then
-      local key="MAPSHOP|"..tostring(card.uid)
-      local label=card_label(card,"map_shop")
-      ensure_block(found,used,key,card.nome,"LOJA DE MAPAS | "..card.nome.." | "..tostring(card.efeito or ""),{r=1,g=1,b=1},
-        local_to_world(anchor_pid,x,16.15,CARD_Y),{1.70,0.10,2.35},seat_rotation(anchor_pid),
-        {locked=false,interactable=true,label=label,font_size=70,card_face=true,selectable=true})
+      ensure_block(found,used,key,card.nome,"LOJA CENTRAL DE MAPAS | "..card.nome,
+        {r=1,g=1,b=1},table_world(x,0.75,CARD_Y),{1.22,0.08,1.70},{0,0,0},
+        {locked=false,interactable=true,label=card_label(card,"map"),font_size=28,card_face=true,card_name=card.nome,selectable=true})
     else
-      local note="MAPA "..tostring(i).."\nESPAÇO VAZIO\nAguardar reposição"
-      ensure_block(found,used,"MAPSHOP|EMPTY|"..tostring(i),"Espaço de mapa vazio",note,
-        {r=0.30,g=0.27,b=0.37},local_to_world(anchor_pid,x,16.15,CARD_Y),{1.70,0.10,2.35},seat_rotation(anchor_pid),
-        {locked=true,interactable=false,label=note,font_size=28})
+      local label="MAPA "..i.."\nSEM OFERTA"
+      ensure_block(found,used,key,"Espaço de mapa vazio",label,{r=0.26,g=0.22,b=0.32},
+        table_world(x,0.75,CARD_Y),{1.22,0.05,1.70},{0,0,0},{locked=true,interactable=false,label=label,font_size=22})
     end
   end
-end
-
-local function terrain_ascii(card, slot)
-  local art = [=[+----------------+
-| TERRENO        |
-|  /\  /\   /\ |
-| /__\/__\_/__\|
-| PRECO          |
-| RENDA          |
-+----------------+]=]
-  art = string.gsub(art, "TERRENO", "TERRENO " .. tostring(slot or "-"), 1)
-  art = string.gsub(art, "PRECO", "PRECO " .. tostring(card.custo or 0), 1)
-  art = string.gsub(art, "RENDA", "RENDA " .. tostring(card.renda or 0) .. "/T", 1)
-  return art .. "\n" .. trim_text(card.nome or "LOTE",22)
-end
-
-local function add_terrain_zones(found,used,pid,P)
-  P.terrain_slots=P.terrain_slots or {}
-  for slot=1,3 do
-    local card=P.terrain_slots[slot]
-    local dx=-1.8+(slot-1)*2.0
-    local key="TERRAINSLOT|"..pid.."|"..tostring(slot)
-    local label=card and terrain_ascii(card,slot) or ("+------------+\n| TERRENO "..slot.." |\n|   VAZIO    |\n+------------+")
-    ensure_block(found,used,key,card and card.nome or ("Terreno "..slot),"PROPRIEDADE ATIVA | espaço "..slot.."\n"..label,
-      {r=0.36,g=0.28,b=0.16},local_to_world(pid,dx,-2.10,CARD_Y),{1.48,0.09,1.96},seat_rotation(pid),
-      {locked=true,interactable=false,label=label,font_size=30})
-  end
-  for i,card in ipairs(P.terrain_inventory or {}) do
-    local key="TERRAININV|"..pid.."|"..tostring(card.uid)
-    local x=4.2+((i-1)%3)*1.80
-    local row=math.floor((i-1)/3)
-    local z=-4.65-row*2.0
-    local label=terrain_ascii(card,"INV")
-    ensure_block(found,used,key,card.nome,"INVENTARIO DE TERRENOS | "..card.nome,
-      {r=0.54,g=0.39,b=0.19},local_to_world(pid,x,z,CARD_Y),{1.38,0.09,1.84},seat_rotation(pid),
-      {locked=false,interactable=true,label=label,font_size=30,selectable=true,click_width=1100,click_height=1500})
-  end
+  shared_marker(found,used,"CENTRAL_MAP_MARKET","MAPAS  |  3 OFERTAS COMPARTILHADAS",-2.55,1.78,{4.85,0.03,0.24},{r=0.32,g=0.22,b=0.42},18)
 end
 
 local function add_terrain_shop_physical(found,used)
-  local anchor_pid=(TBDB_G.ordem and TBDB_G.ordem[1]) or "White"
   local offers=TBDB_G.terrain_shop or {}
-  for i,card in ipairs(offers) do
-    local key="TERRAINSHOP|"..tostring(card.uid)
-    local col=((i-1)%4)+1
-    local row=math.floor((i-1)/4)
-    local x=-3.75+(col-1)*2.50
-    local z=19.05+row*2.10
-    local label=terrain_ascii(card,i)
-    ensure_block(found,used,key,card.nome,"LOJA DE TERRENOS | "..card.nome.." | PRECO "..tostring(card.custo),
-      {r=0.55,g=0.39,b=0.18},local_to_world(anchor_pid,x,z,CARD_Y),{1.42,0.09,1.92},seat_rotation(anchor_pid),
-      {locked=false,interactable=true,label=label,font_size=30,selectable=true,click_width=1150,click_height=1550})
+  -- Exactly three public terrain cards, visible to all four seats in the central market.
+  for i=1,3 do
+    local card=offers[i]
+    local x=0.85+(i-1)*1.70
+    local key=card and ("TERRAINSHOP|"..tostring(card.uid)) or ("TERRAINSHOP|EMPTY|"..tostring(i))
+    if card then
+      local label=terrain_ascii(card,i)
+      ensure_block(found,used,key,card.nome,"LOJA CENTRAL DE TERRENOS | "..card.nome.." | PREÇO "..tostring(card.custo),
+        {r=0.58,g=0.43,b=0.22},table_world(x,0.75,CARD_Y),{1.22,0.08,1.70},{0,0,0},
+        {locked=false,interactable=true,label=label,font_size=23,selectable=true})
+    else
+      local label="+--------------+\n| TERRENO "..i.."  |\n|    VAZIO     |\n| AGUARDANDO   |\n|   OFERTA     |\n+--------------+"
+      ensure_block(found,used,key,"Terreno "..i.." vazio",label,{r=0.32,g=0.25,b=0.17},
+        table_world(x,0.75,CARD_Y),{1.22,0.05,1.70},{0,0,0},{locked=true,interactable=false,label=label,font_size=22})
+    end
   end
-  if #offers==0 then
-    ensure_block(found,used,"TERRAINSHOP|EMPTY","Loja de terrenos vazia",
-      "O administrador ainda nao cadastrou ofertas de terreno.",
-      {r=0.30,g=0.25,b=0.18},local_to_world(anchor_pid,0,19.05,CARD_Y),{3.0,0.08,1.25},seat_rotation(anchor_pid),
-      {locked=true,interactable=false,label="+--------------------------+\n|   LOJA DE TERRENOS       |\n|   SEM OFERTAS            |\n+--------------------------+",font_size=34})
-  end
+  shared_marker(found,used,"CENTRAL_TERRAIN_MARKET","TERRENOS  |  3 OFERTAS  |  QUALQUER JOGADOR PODE COMPRAR",2.55,1.78,{4.85,0.03,0.24},{r=0.48,g=0.33,b=0.16},17)
 end
 
 function TBDB_UI_Refresh()
@@ -2819,7 +2843,7 @@ function TBDB_UI_Refresh()
   for _,pid in ipairs(TBDB_G.ordem or {}) do
     local P=TBDB_G.players[pid]
     if P then
-      marker_set(found,used,pid)
+      marker_set(found,used,pid,P)
       add_player_track(found,used,pid,P)
       add_piles(found,used,pid,P)
       add_field(found,used,pid,P)
@@ -2853,7 +2877,7 @@ local function status_text(pid)
     "Turno "..tostring(P.turn).." | Moedas "..tostring(P.coins).." | Banco "..tostring(P.bank or 0),
     "Mão "..#(P.hand or {}).." | Deck "..#(P.deck or {}).." | Descarte "..#(P.discard or {}),
     "Trilha "..#(P.trilha or {}).." | Campo "..#(P.campo or {}).." | Pilha "..#(P.enemy_pile or {}),
-    "Terrenos ativos "..tostring(((P.terrain_slots and P.terrain_slots[1]) and 1 or 0)+((P.terrain_slots and P.terrain_slots[2]) and 1 or 0)+((P.terrain_slots and P.terrain_slots[3]) and 1 or 0)).."/3 | Inventário "..#(P.terrain_inventory or {}).." | Loja "..#(TBDB_G.terrain_shop or {}),
+    "Terreno equipado: "..tostring((P.terrain_slot and P.terrain_slot.nome) or "vazio").." | Inventário: "..#(P.terrain_inventory or {}).." | Loja: "..#(TBDB_G.terrain_shop or {}).."/3",
   }
   if P.selected then
     local chosen=nil
@@ -2886,12 +2910,88 @@ function TBDB_UI_Sync(pid)
       for _,item in ipairs(lists[P.selected.zone] or {}) do if item.uid==P.selected.uid then selected=item.nome break end end
     end
     pcall(function() UI.setValue("tbdb_selected","Selecionado: "..selected) end)
-    local active=0
-    for i=1,3 do if P.terrain_slots and P.terrain_slots[i] then active=active+1 end end
-    local terrain_lines={"LOJA: "..#(TBDB_G.terrain_shop or {}),"INVENTARIO: "..#(P.terrain_inventory or {}),"ESPAÇOS ATIVOS: "..active.."/3"}
-    for i=1,3 do terrain_lines[#terrain_lines+1]=i..": "..(P.terrain_slots and P.terrain_slots[i] and P.terrain_slots[i].nome or "vazio") end
+    local terrain_lines={"LOJA CENTRAL: "..#(TBDB_G.terrain_shop or {}).."/3","INVENTARIO PESSOAL: "..#(P.terrain_inventory or {}),"TERRENO EQUIPADO: "..(P.terrain_slot and P.terrain_slot.nome or "vazio") }
     pcall(function() UI.setValue("tbdb_terrain_summary",table.concat(terrain_lines,"\n")) end)
   end
+end
+
+local function deck_inspector_text(pid)
+  local P=TBDB_G and TBDB_G.players and TBDB_G.players[pid]
+  if not P then return "Jogador sem partida ativa." end
+  local lines={
+    "JOGADOR: "..tostring(pid).."  |  TURNO: "..tostring(P.turn or 0),
+    "MOEDAS: "..tostring(P.coins or 0).."  |  BANCO: "..tostring(P.bank or 0),
+    "==================================================",
+    "DECK / ORDEM DE COMPRA (PRÓXIMA CARTA PRIMEIRO)",
+  }
+  if #(P.deck or {})==0 then lines[#lines+1]="  (deck vazio)" end
+  for i=#(P.deck or {}),1,-1 do
+    local card=P.deck[i]
+    local suffix=(i==#P.deck) and "  << PRÓXIMA" or ""
+    lines[#lines+1]=string.format("  %02d. %s%s",#P.deck-i+1,tostring(card.nome or "Carta"),suffix)
+  end
+  lines[#lines+1]="--------------------------------------------------"
+  lines[#lines+1]="MÃO ("..#(P.hand or {})..")"
+  for i,card in ipairs(P.hand or {}) do lines[#lines+1]=string.format("  %02d. %s",i,tostring(card.nome or "Carta")) end
+  lines[#lines+1]="--------------------------------------------------"
+  lines[#lines+1]="CAMPO / RECURSOS USADOS"
+  for i,card in ipairs(P.campo or {}) do lines[#lines+1]=string.format("  T%02d. %s%s",i,tostring(card.nome or "Carta"),card.desativada and " [DESATIVADA]" or "") end
+  for i,card in ipairs(P.used or {}) do lines[#lines+1]=string.format("  R%02d. %s",i,tostring(card.nome or "Recurso")) end
+  lines[#lines+1]="--------------------------------------------------"
+  lines[#lines+1]="DESCARTE (TOPO PRIMEIRO)"
+  if #(P.discard or {})==0 then lines[#lines+1]="  (vazio)" end
+  for i=#(P.discard or {}),1,-1 do
+    local card=P.discard[i]
+    lines[#lines+1]=string.format("  %02d. %s",#P.discard-i+1,tostring(card.nome or "Carta"))
+  end
+  lines[#lines+1]="--------------------------------------------------"
+  lines[#lines+1]="INIMIGOS / PRÓXIMA WAVE"
+  for i,e in ipairs(P.enemy_pile or {}) do
+    lines[#lines+1]=string.format("  %02d. %s | HP %s | MOV %s%s",i,tostring(e.nome or "Inimigo"),tostring(e.hp or 0),tostring(e.mov or 0),i==1 and "  << PRÓXIMO" or "")
+  end
+  if #(P.enemy_pile or {})==0 then lines[#lines+1]="  (pilha vazia)" end
+  lines[#lines+1]="TRILHA ATUAL"
+  for i,e in ipairs(P.trilha or {}) do
+    lines[#lines+1]=string.format("  F%02d. %s | HP %s/%s | ARM %s | CASA %s",i,tostring(e.nome or "Inimigo"),tostring(e.hp or 0),tostring(e.hp_max or e.hp or 0),tostring(e.armadura or 0),tostring(e.pos or 1))
+  end
+  if #(P.trilha or {})==0 then lines[#lines+1]="  (trilha vazia)" end
+  lines[#lines+1]="TORRES NA TRILHA"
+  for i,t in ipairs(P.trilha_torres or {}) do
+    lines[#lines+1]=string.format("  D%02d. %s | HP %s/%s | CASA %s",i,tostring(t.nome or "Torre"),tostring(t.hp or 0),tostring(t.hp_max or t.hp or 0),tostring(t.pos or "—"))
+  end
+  lines[#lines+1]="--------------------------------------------------"
+  lines[#lines+1]="MAPAS"
+  for slot=1,2 do
+    local card=P.map_slots and P.map_slots[slot]
+    lines[#lines+1]=string.format("  ESPAÇO %d: %s",slot,card and tostring(card.nome) or "vazio")
+  end
+  for i,card in ipairs(P.map_inventory or {}) do lines[#lines+1]=string.format("  MAPA INV %02d: %s",i,tostring(card.nome or "Mapa")) end
+  if #(P.map_inventory or {})==0 then lines[#lines+1]="  Inventário de mapas vazio" end
+  lines[#lines+1]="TERRENOS"
+  lines[#lines+1]="  ATIVO: "..tostring(P.terrain_slot and P.terrain_slot.nome or "vazio")
+  for i,card in ipairs(P.terrain_inventory or {}) do lines[#lines+1]=string.format("  TERRENO INV %02d: %s | RENDA %s",i,tostring(card.nome or "Terreno"),tostring(card.renda or 0)) end
+  if #(P.terrain_inventory or {})==0 then lines[#lines+1]="  Inventário de terrenos vazio" end
+  return table.concat(lines,"\n")
+end
+
+function TBDB_UI_DeckClick(obj,player_color,alt_click)
+  local pid=player_color or "White"
+  local memo=get_memo(obj)
+  local owner,zone=string.match(memo,"^PILE|([^|]+)|(%w+)$")
+  if not owner or (zone~="DECK" and zone~="DISCARD") then return end
+  -- Everyone may inspect another player's deck. Keep owner, not the viewer, as the source.
+  pid=owner
+  local content=deck_inspector_text(pid)
+  pcall(function() UI.setValue("tbdb_deck_title",pid.." | INVENTÁRIO COMPLETO DO JOGADOR") end)
+  pcall(function() UI.setValue("tbdb_deck_content",content) end)
+  local lines=1
+  for _ in string.gmatch(content,"\n") do lines=lines+1 end
+  pcall(function() UI.setAttribute("tbdb_deck_content","preferredHeight",tostring(math.max(900,lines*17))) end)
+  pcall(function() UI.show("tbdb_deck_panel") end)
+end
+
+function TBDB_UI_DeckClose(player,value,id)
+  pcall(function() UI.hide("tbdb_deck_panel") end)
 end
 
 local function valid_asset_url(value)
@@ -3063,10 +3163,9 @@ local function run_ui_action(pid,id,player)
   elseif id=="tbdb_map_unequip" then return TBDB.unequip_map_slot(TBDB_G,pid,2)
   elseif id=="tbdb_terrain_buy" then return TBDB.buy_selected_terrain(TBDB_G,pid)
   elseif id=="tbdb_terrain_equip" then return TBDB.equip_selected_terrain(TBDB_G,pid)
-  elseif id=="tbdb_terrain_unequip1" then return TBDB.unequip_terrain_slot(TBDB_G,pid,1)
-  elseif id=="tbdb_terrain_unequip2" then return TBDB.unequip_terrain_slot(TBDB_G,pid,2)
-  elseif id=="tbdb_terrain_unequip3" then return TBDB.unequip_terrain_slot(TBDB_G,pid,3)
+  elseif id=="tbdb_terrain_unequip1" then return TBDB.unequip_terrain_slot(TBDB_G,pid)
   elseif id=="tbdb_open_terrain" then
+    if not player or player.admin~=true then return nil,"somente o administrador pode editar as três ofertas de terreno" end
     pcall(function() UI.hide("tbdb_hud_panel") end)
     pcall(function() UI.show("tbdb_terrain_panel") end)
     return true
@@ -3221,48 +3320,48 @@ local function action_for_drop(pid,memo,obj)
   local P=TBDB_G.players[pid]
   if not P then return nil,"jogador não iniciou a partida" end
   if owner and owner~=pid then return nil,"esta carta pertence a "..owner end
-  local position=obj.getPosition()
-  local lx,lz=world_to_seat(pid,position)
+  local pos=obj.getPosition()
+  local lx,lz=world_to_seat(pid,pos)
+  local L=player_layout(pid)
+  local function action_slot(offset) return in_rect(lx,lz,L.action_dx+offset,L.action_dz,0.46,0.19) end
+  local function in_field() return in_rect(lx,lz,L.field_dx,L.field_dz,3.05,0.76) end
+  local function in_discard() return in_rect(lx,lz,L.discard_dx,L.discard_piles_dz,0.48,0.46) end
+  local function in_draw() return in_rect(lx,lz,L.deck_dx,L.piles_dz,0.48,0.46) end
 
   if kind=="CARD" then
     local card=selected_hand(P,tonumber(uid))
     if not card then return nil,"carta não está mais na mão" end
     TBDB.select_hand_card(TBDB_G,pid,tonumber(uid))
-
-    -- Zonas específicas de recursos e deckbuilding.
-    if lx>=7.15 and lz>=0.0 and lz<=2.45 then
-      return TBDB.discard_selected(TBDB_G,pid)
-    elseif lx<=-7.15 and lz>=0.0 and lz<=2.45 then
-      return TBDB.evolve_selected(TBDB_G,pid)
-    elseif lx<=-7.15 and lz>=2.70 and lz<=4.25 then
-      return TBDB.use_resource(TBDB_G,pid,"coin")
-    elseif lx<=-7.15 and lz>=4.45 and lz<=6.10 then
-      return TBDB.use_resource(TBDB_G,pid,"draw")
-    elseif lx>=7.15 and lz>=2.70 and lz<=4.25 then
-      return TBDB.use_resource(TBDB_G,pid,"skull")
-    elseif lx>=7.15 and lz>=4.45 and lz<=6.10 then
-      return TBDB.use_resource(TBDB_G,pid,"military_damage")
-    elseif math.abs(lx)<=10.0 and lz>=8.25 and lz<=10.20 then
-      local house=math.floor((lx-TRACK_FIRST_X)/TRACK_STEP_X+0.5)+1
-      if house<1 then house=1 end
-      if house>(TBDB_G.trail_len or 20) then house=TBDB_G.trail_len or 20 end
-      return TBDB.play_selected_trail(TBDB_G,pid,house)
-    elseif math.abs(lx)<=6.95 and lz>=3.85 and lz<=7.55 then
-      return TBDB.play_selected(TBDB_G,pid)
+    if in_discard() or action_slot(-2.50) then return TBDB.discard_selected(TBDB_G,pid)
+    elseif action_slot(-1.50) then return TBDB.evolve_selected(TBDB_G,pid)
+    elseif action_slot(-0.50) then return TBDB.use_resource(TBDB_G,pid,"coin")
+    elseif action_slot(0.50) or in_draw() then return TBDB.use_resource(TBDB_G,pid,"draw")
+    elseif action_slot(1.50) then return TBDB.use_resource(TBDB_G,pid,"skull")
+    elseif action_slot(2.50) then return TBDB.use_resource(TBDB_G,pid,"military_damage")
+    elseif in_field() then return TBDB.play_selected(TBDB_G,pid)
+    else
+      local cols=L.track_cols
+      local step=L.track_x_step
+      local index=nil
+      for row=1,#L.track_dz do
+        if math.abs(lz-L.track_dz[row])<=0.44 then
+          local col=math.floor((lx-L.track_dx+((cols-1)/2)*step)/step+0.5)
+          if col>=0 and col<cols then index=(row-1)*cols+col+1 end
+        end
+      end
+      if index and index<=(TBDB_G.trail_len or 20) then return TBDB.play_selected_trail(TBDB_G,pid,index) end
     end
     P.selected=nil
-    return nil,"Solte a carta em Campo, Descartar, Evoluir, uma zona de Recurso ou numa casa da Trilha."
+    return nil,"Solte a carta no CAMPO, na TRILHA, no DESCARTE ou na faixa de recursos."
   elseif kind=="MARKET" then
     TBDB.select_market_card(TBDB_G,pid,tonumber(uid))
-    if lx>=7.15 and lz>=11.70 and lz<=14.00 then
-      return TBDB.buy_selected(TBDB_G,pid)
-    elseif lx>=7.15 and lz>=14.10 and lz<=16.60 then
-      return TBDB.remove_selected_market(TBDB_G,pid)
-    end
+    if in_field() then return TBDB.buy_selected(TBDB_G,pid)
+    elseif action_slot(0.50) then return TBDB.buy_selected(TBDB_G,pid)
+    elseif in_discard() or action_slot(-2.50) then return TBDB.remove_selected_market(TBDB_G,pid) end
     P.selected=nil
-    return nil,"Solte a carta da loja em Comprar ou Remover do meio."
+    return nil,"Arraste a carta da loja para o CAMPO para comprar, ou DESCARTAR para remover."
   end
-  return nil,"Esta peça não aceita arraste." 
+  return nil,"Esta carta deve ser solta na zona indicada do seu tabuleiro."
 end
 
 function onObjectDrop(player_color,obj)
@@ -3270,33 +3369,65 @@ function onObjectDrop(player_color,obj)
   local memo=get_memo(obj)
   if memo=="" then return end
   local kind=string.match(memo,"^(%w+)|")
-  if kind~="CARD" and kind~="HAND" and kind~="MARKET" and kind~="MAPSHOP" and kind~="MAPINV" then return end
+  local allowed={CARD=true,HAND=true,MARKET=true,MAPSHOP=true,MAPINV=true,MAPSLOT=true,TERRAINSHOP=true,TERRAININV=true,TERRAINSLOT=true}
+  if not allowed[kind] then return end
   local pid=player_color or "White"
   local P=TBDB_G.players[pid]
   if not P then return end
-  local position=obj.getPosition()
-  local lx,lz=world_to_seat(pid,position)
+  local pos=obj.getPosition()
+  local lx,lz=world_to_seat(pid,pos)
+  local L=player_layout(pid)
   local ok,err
   if kind=="MAPSHOP" then
     local uid=tonumber(string.match(memo,"^MAPSHOP|(%d+)$"))
     if uid then
       TBDB.select_map_shop_card(TBDB_G,pid,uid)
-      if lx>=7.0 and lz>=15.0 and lz<=17.2 then ok,err=TBDB.buy_selected_map(TBDB_G,pid)
-      elseif lx>=7.0 and lz>17.2 and lz<=19.2 then ok,err=TBDB.remove_selected_map_shop(TBDB_G,pid)
-      else ok=nil; err="Solte o mapa em COMPRAR MAPA ou REMOVER MAPA." end
+      if in_rect(lx,lz,L.map_x,L.map_inventory_dz,0.62,0.62) then ok,err=TBDB.buy_selected_map(TBDB_G,pid)
+      elseif in_rect(lx,lz,L.map_x,L.map_slot_dz+1.42,0.62,0.78) then ok,err=TBDB.remove_selected_map_shop(TBDB_G,pid)
+      else ok=nil; err="Arraste o mapa da loja para o seu INVENTÁRIO DE MAPAS para comprar." end
     end
   elseif kind=="MAPINV" then
     local owner,uid=string.match(memo,"^MAPINV|([^|]+)|(%d+)$")
     if owner~=pid then ok=nil; err="Este mapa pertence a "..tostring(owner)
     else
-      local uidn=tonumber(uid)
-      if lx>=-4.55 and lx<=-2.55 and lz>=-3.35 and lz<=-0.90 then ok,err=TBDB.equip_selected_map(TBDB_G,pid,uidn)
-      else ok=nil; err="Solte o mapa no ESPAÇO DE MAPA 2." end
+      local target=nil
+      for i=1,2 do
+        local z=L.map_slot_dz+(i-1)*1.35
+        if in_rect(lx,lz,L.map_x,z,0.62,0.82) then target=i break end
+      end
+      if target then
+        local uidn=tonumber(uid)
+        if target==2 and P.map_slots and P.map_slots[2] then ok=nil; err="O espaço 2 já está ocupado; arraste o mapa de volta ao inventário."
+        else ok,err=TBDB.equip_selected_map(TBDB_G,pid,uidn) end
+      else ok=nil; err="Solte o mapa em um dos dois espaços de mapa do seu tabuleiro." end
     end
+  elseif kind=="MAPSLOT" then
+    local owner,slot=string.match(memo,"^MAPSLOT|([^|]+)|(%d+)$")
+    if owner~=pid then ok=nil; err="Este mapa pertence a "..tostring(owner)
+    elseif tonumber(slot)==2 and in_rect(lx,lz,L.map_x,L.map_inventory_dz,0.62,0.62) then ok,err=TBDB.unequip_map_slot(TBDB_G,pid,2)
+    else ok=nil; err="Arraste apenas o mapa do espaço 2 ao inventário. O mapa inicial permanece equipado." end
+  elseif kind=="TERRAINSHOP" then
+    local uid=tonumber(string.match(memo,"^TERRAINSHOP|(%d+)$"))
+    if uid then
+      TBDB.select_terrain_shop_card(TBDB_G,pid,uid)
+      if in_rect(lx,lz,L.terrain_x,L.terrain_inventory_dz,0.62,0.62) then ok,err=TBDB.buy_selected_terrain(TBDB_G,pid)
+      else ok=nil; err="Arraste um dos três terrenos centrais para seu INVENTÁRIO DE TERRENOS para comprar." end
+    end
+  elseif kind=="TERRAININV" then
+    local owner,uid=string.match(memo,"^TERRAININV|([^|]+)|(%d+)$")
+    if owner~=pid then ok=nil; err="Este terreno pertence a "..tostring(owner)
+    elseif in_rect(lx,lz,L.terrain_x,L.terrain_slot_dz,0.62,0.82) then
+      TBDB.select_terrain_inventory(TBDB_G,pid,tonumber(uid))
+      ok,err=TBDB.equip_selected_terrain(TBDB_G,pid)
+    else ok=nil; err="Solte o terreno no espaço TERRENO ATIVO para equipar." end
+  elseif kind=="TERRAINSLOT" then
+    local owner=string.match(memo,"^TERRAINSLOT|([^|]+)$")
+    if owner~=pid then ok=nil; err="Este terreno pertence a "..tostring(owner)
+    elseif in_rect(lx,lz,L.terrain_x,L.terrain_inventory_dz,0.62,0.62) then ok,err=TBDB.unequip_terrain_slot(TBDB_G,pid)
+    else ok=nil; err="Arraste o terreno ativo para seu inventário para retirar." end
   else
     local ok2,result,err2=pcall(function() return action_for_drop(pid,memo,obj) end)
-    if not ok2 then ok=nil; err=tostring(result)
-    else ok,err=result,err2 end
+    if not ok2 then ok=nil; err=tostring(result) else ok,err=result,err2 end
   end
   if ok==nil and err then message_error(err,pid) end
   flush_log()
@@ -3306,8 +3437,11 @@ end
 function onObjectPickUp(player_color,obj)
   if not obj or not TBDB_G then return end
   local memo=get_memo(obj)
-  if string.sub(memo,1,5)=="CARD|" or string.sub(memo,1,5)=="HAND|" or string.sub(memo,1,7)=="MARKET|" or string.sub(memo,1,8)=="MAPSHOP|" or string.sub(memo,1,7)=="MAPINV|" then
-    -- A carta continua sendo objeto 3D; sua zona é resolvida somente ao soltar.
+  if string.sub(memo,1,5)=="CARD|" or string.sub(memo,1,5)=="HAND|"
+    or string.sub(memo,1,7)=="MARKET|" or string.sub(memo,1,8)=="MAPSHOP|"
+    or string.sub(memo,1,7)=="MAPINV|" or string.sub(memo,1,8)=="MAPSLOT|"
+    or string.sub(memo,1,12)=="TERRAINSHOP|" or string.sub(memo,1,11)=="TERRAININV|"
+    or string.sub(memo,1,12)=="TERRAINSLOT|" then
     return
   end
 end
@@ -3341,6 +3475,16 @@ local function tbdb_prepare_state(state)
     P.map_inventory = P.map_inventory or {}
     P.terrain_inventory = P.terrain_inventory or {}
     P.terrain_slots = P.terrain_slots or {}
+    if not P.terrain_slot then
+      for i=1,3 do
+        local legacy=P.terrain_slots[i]
+        if legacy then
+          if not P.terrain_slot then P.terrain_slot=legacy
+          else P.terrain_inventory[#P.terrain_inventory+1]=legacy end
+        end
+      end
+    end
+    P.terrain_slots=P.terrain_slot and {[1]=P.terrain_slot} or {}
   end
   state.setup = state.setup == true
   state.modo = state.modo or "padrao"
