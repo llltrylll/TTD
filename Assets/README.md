@@ -1,9 +1,9 @@
 # Assets
 
-Os PNGs usados pelo CustomDeck estão no pacote de distribuição `TBDb_Modo_Normal_v0.5.8.zip` desta entrega:
+The CustomDeck face sheet and shared card back remain byte-identical to the v0.5.8 assets. Existing Cloud Manager URLs stored in the table save can be reused; re-upload only if the URLs were removed or the assets were deleted.
 
-- `Assets/TBDb_CardFaces_10x10_v0.5.8.png` — face sheet 10x10 (100 faces). A arte industrial da carta Military Base usa o frame gerado anteriormente; as demais cartas permanecem em ASCII Art.
-- `Assets/TBDb_CardBack.png` — verso compartilhado.
-- `Assets/PREVIEW_CARDS_v0.5.8.png` — prévia da carta Military Base.
+v0.5.9 preview files in the distribution ZIP:
+- `Assets/PREVIEW_INIMIGOS.png` — all 25 enemy ASCII card faces.
+- `Assets/PREVIEW_CARDS.png` — Military Base example face.
 
-Upload necessário no TTS: **Upload → Cloud Manager**. A URL da face sheet nova é diferente da versão 0.5.7; use o botão `VISUAIS` na HUD para trocar a URL sem reiniciar a partida.
+The enemy face indices remain mapped to all 25 enemy definitions. Dynamic HP/armor/queue status is rendered by the live enemy card overlay, not baked into the static PNG.
