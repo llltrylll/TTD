@@ -1,0 +1,61 @@
+TBDb v0.5.11 — REFERENCIA DE ICONES ASCII
+==========================================
+
+Todos os desenhos abaixo são texto ASCII puro, incorporado no Global.lua.
+Não há PNG de ícones, emoji, fonte extra, biblioteca ou pacote externo.
+
+DECK PRINCIPAL                 CEMITÉRIO / DESCARTE
++--------+                     .----.
+|########|                     |RIP |
++--------+                     |####|
+
+DECK DE INOVAÇÃO               DECK DE INVOCACAO
++----+----+                    .------.
+|####|####|                    | (oo) |
++----+----+                    +--||--+
+
+EXTRAS                         CAMPO
++----+ +----+                      ^
+|####| |####|                     /T|
++----+ +----+                     |#|
+
+TRILHA                         MAPA
+ o---->o---->o                 .----.
+ [20 HOUSES]                   |/__/|
+                               +----+
+
+TERRENO                        LOJA
++----+                          .------.
+| [] |                          |[][][]|
+|_[]_|                          +------+
+
+MOEDA                          CAVEIRA
+ .--.                            .--.
+( $$ )                          |o  o|
+ '---'                          |_--_|
+
+EVOLUIR                        COMPRAR 1
++----+                          +------>
+| UP |                          | $$$ |
++----+                          +------+
+
+2 DANO                         MAO
+ [!!!]                         .----. .----.
+  !!!                          |####| |####|
+  ||                           '----' '----'
+
+INIMIGO                        PAINEL DE ACOES
+.----.                         +----------+
+|X  X|                         |  ACTION  |
+| -- |                         +----------+
+
+Aplicacao:
+- Os cinco depósitos usam os cinco primeiros símbolos no tabuleiro.
+- Campo e Trilha usam símbolos no cabeçalho das grades numeradas.
+- Mapas e Terrenos usam símbolos nos espaços vazios e inventários.
+- As cinco ações usam seus próprios desenhos nos botões físicos.
+- A HUD auxiliar repete a mesma legenda e informa o destino de cada carta.
+- Os cinco botões de fase usam marcadores ASCII curtos: [!!!], [$$], [OK], [>>>], [END].
+
+Os desenhos são intencionalmente compactos para permanecerem legíveis em blocos
+pequenos vistos de cima. Os rótulos textuais continuam presentes para acessibilidade.
