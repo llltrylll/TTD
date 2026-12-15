@@ -1,63 +1,64 @@
-# TBDb — Tower Battles DB — Modo Normal v0.5.10
+# TBDb — Tower Battles DB — Modo Normal v0.5.11
 
-Esta revisão corrige a planta física do tabuleiro, o destino do descarte e a HUD auxiliar. Não é uma mudança de regras do jogo.
+Esta revisão adiciona uma linguagem visual própria em ASCII Art para cada área física e para os controles de ação. Não usa imagens novas, emojis, fontes, bibliotecas ou pacotes externos.
 
-## Planta por jogador
+## Iconografia ASCII
 
-Cada assento possui uma área individual orientada para o jogador. As quatro áreas ficam nos quadrantes da mesa e as lojas permanecem no centro.
+Os símbolos estão incorporados no `Global.lua`, então não há nada extra para importar no Cloud Manager.
 
-- **Campo:** 30 espaços numerados, em 3 linhas × 10 colunas. Cada torre jogada ocupa uma posição específica. Recursos usados permanecem no Campo até a finalização.
-- **Trilha:** 20 casas numeradas em serpentina, usadas por inimigos e torres de trilha.
-- **Mão:** cartas físicas que podem ser arrastadas.
-- **Apoio:** cinco zonas distintas — Deck Principal, Cemitério/Descarte, Deck de Inovação, Deck de Invocação e Extras.
-- **Mapas:** dois espaços equipados e um inventário separado.
-- **Terreno:** um espaço ativo por jogador e inventário separado.
-- **Barra de ações:** Evoluir, +1 Moeda, Comprar 1, Caveira e 2 Dano (quando a regra permitir).
+| Zona / ação | Símbolo |
+|---|---|
+| Deck Principal | pilha de cartas `+--------+` |
+| Cemitério / Descarte | lápide `RIP` |
+| Deck de Inovação | livro aberto |
+| Deck de Invocação | portal |
+| Extras | duas cartas sobrepostas |
+| Campo | torre / posição |
+| Trilha | caminho com setas |
+| Mapas | mapa dobrado |
+| Terrenos | propriedade |
+| Loja | balcão de mercado |
+| Evoluir | marcador `UP` |
+| +1 Moeda | moeda `$` |
+| Comprar 1 | seta e dinheiro |
+| Caveira | caveira estilizada |
+| 2 Dano | marcador de ataque `!!!` |
+| Inimigos | rosto hostil |
+| Mão | cartas em pares |
 
-## Arraste e solte
+A referência completa em texto está em `Docs/ASCII_ICONS_REFERENCE_v0.5.11.txt`.
 
-1. Torre da mão → qualquer um dos 30 espaços livres do Campo.
-2. Torre com HP que deve atuar na trilha → uma das 20 casas da Trilha.
-3. Qualquer carta da mão → Cemitério/Descarte.
-4. Recurso da mão → a ação correspondente na barra de ações.
-5. Oferta de torre da loja central → Campo para comprar; ela entra no descarte. Loja → Cemitério para remover a oferta.
-6. Oferta de mapa → Inventário de Mapas; depois Inventário → Espaço de Mapa 2.
-7. Oferta de terreno → Inventário de Terrenos; depois Inventário → Terreno Ativo. Terreno ativo → inventário para retirar.
+## Aplicação
 
-O objeto Cemitério é um alvo físico dedicado. A carta descartada mais recente aparece sobre a pilha; clique nela ou no Deck Principal para abrir o inspetor.
+- Os cinco depósitos mostram desenho e nome dentro do marcador físico.
+- Campo 3×10 e Trilha de 20 casas exibem pictogramas em seus cabeçalhos.
+- Espaços vazios e inventários de mapas/terrenos usam seus símbolos correspondentes.
+- A barra física possui cinco botões com ícones ASCII próprios.
+- A HUD auxiliar repete os desenhos e descreve cada destino de arraste.
+- Os cinco botões de fase usam `[!!!]`, `[$$]`, `[OK]`, `[>>>]` e `[END]`.
 
-## HUD auxiliar
+A folha de faces e o verso das cartas não foram modificados. Portanto, saves existentes conservam as URLs do CustomDeck; não é preciso reenviar imagens de cartas por causa desta revisão.
 
-O painel **AUXÍLIO DA MESA | TBDb** fica separado do painel de inventário e permanece visível durante a partida. Ele mostra o jogador observado, mão/campo/deck/descarte, a carta selecionada e o destino correto de arraste. O texto está em uma área rolável para não cortar as instruções.
+## Estrutura da mesa
 
-A HUD principal mantém cinco controles de fase: Resolver Dano, Gerar Moedas, Fechar Caixa, Mover Inimigos e Finalizar Turno. VISUAIS e ADMIN continuam como ferramentas temporárias de configuração/teste.
-
-## Lojas compartilhadas
-
-No centro: cinco ofertas de torres, três espaços/ofertas de mapas e três ofertas de terrenos. Todos os quatro jogadores acessam as mesmas ofertas. As compras respeitam os limites do motor de regras. Catálogo e preços de terrenos continuam configuráveis pelo administrador, pois não são definidos no PDF.
-
-## Zonas de suporte do PDF
-
-Deck de Inovação, Deck de Invocação e Extras agora têm espaços físicos separados e rotulados. Nesta versão são zonas de organização/referência; automação de clonagem e invocação desses decks não está implementada.
+Cada jogador mantém seu quadrante orientado para o assento, com Mão, barra de ações, cinco zonas de apoio, dois mapas, inventários, terreno ativo, Campo com 30 posições e Trilha com 20 casas. As lojas de torres, mapas e terrenos são compartilhadas no centro.
 
 ## Instalação
 
 1. No Tabletop Simulator, abra **Modding → Scripting → Global**.
-2. Substitua o Global pelo arquivo `Global.lua` deste pacote.
-3. Clique em **Save & Play**.
-4. Os PNGs CustomDeck são byte-idênticos aos da v0.5.8/v0.5.9. Uma mesa já salva deve conservar as URLs; numa mesa nova, envie a folha de faces e o verso ao Cloud Manager e configure as URLs no painel VISUAIS.
+2. Faça backup do Global atual.
+3. Substitua o conteúdo pelo arquivo `Global.lua` deste pacote.
+4. Clique em **Save & Play**.
+5. Não é necessário alterar as URLs de texturas de cartas.
 
-## Planta de referência
+## Testes
 
-`Docs/PLANTA_DA_MESA_v0.5.10.png` mostra a distribuição em quadrantes, Campo, Trilha, cinco zonas de apoio e loja central. É uma planta esquemática, não uma captura do cliente TTS.
-
-## Validação
-
-Executar a partir da raiz do pacote:
+Executar da raiz do pacote:
 
 - `texlua Tests/check_syntax.lua Global.lua`
-- `texlua Tests/test_engine_v0510.lua Global.lua`
-- `texlua Tests/test_tts_mock_v0510.lua Global.lua`
-- `python Tests/validate_ui_xml_v0510.py Global.lua`
+- `texlua Tests/test_engine_v0511.lua Global.lua`
+- `texlua Tests/test_tts_mock_v0511.lua Global.lua`
+- `python Tests/validate_ui_xml_v0511.py Global.lua`
+- `python Tests/validate_ascii_icons_v0511.py Global.lua`
 
-Os testes incluem quatro orientações, arraste para Campo e Cemitério, 30 espaços, 20 casas, cinco zonas de apoio, loja compartilhada, inventários e XML da HUD. Mock não substitui teste visual no cliente real do Tabletop Simulator; nenhuma sessão real do TTS foi executada nesta revisão.
+Os testes verificam os cinco depósitos, ícones dos inventários e áreas, barra física, quatro orientações, Campo, Trilha, lojas, descarte e HUD. Os mocks não substituem a inspeção no cliente real do TTS; nenhuma sessão real foi executada nesta revisão.
