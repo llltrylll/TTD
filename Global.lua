@@ -1,5 +1,5 @@
 -- =====================================================================
--- TBDb - motor de regras e modo normal (v0.5.11 ASCII Art por zona)
+-- TBDb - motor de regras e modo normal (v0.5.12 tapetes visuais ASCII)
 -- Lógica pura: não usa nada do Tabletop Simulator, por isso dá para testar fora dele.
 -- Escrito para Lua 5.2 (é o que o Tabletop Simulator usa): sem //, goto, operadores de bit.
 -- =====================================================================
@@ -7,7 +7,7 @@ TBDB = {}
 
 do
 local M = TBDB
-M.VERSAO = "0.5.11"
+M.VERSAO = "0.5.12"
 
 -- sorteio (os testes trocam esta função por uma fixa)
 M.rng = function(n) return math.random(n) end
@@ -2074,6 +2074,9 @@ local function player_layout(pid)
     mat_x_min=1.95, mat_x_max=9.55, mat_z_min=1.80, mat_z_max=9.52,
   }
 end
+-- Exportado para tools/gerar_tapete.py e para os testes: o tapete é desenhado
+-- a partir destes números, nunca de uma cópia manual.
+TBDB.player_layout = player_layout
 
 local function in_rect(x,z,cx,cz,hw,hd)
   return math.abs(x-cx)<=hw and math.abs(z-cz)<=hd
@@ -2802,6 +2805,194 @@ local function ensure_block(found, used, key, name, description, color, pos, sca
   return nil
 end
 
+-- =====================================================================
+-- TAPETES VISUAIS (v0.5.12)
+-- O tapete é só uma camada visual: um Custom_Tile travado, não interativo,
+-- ABAIXO de todos os objetos nativos. Posição e tamanho saem das mesmas
+-- funções (local_to_world / player_layout) que posicionam as cartas.
+-- Sem URL válida, o jogo volta ao bloco liso da v0.5.11 (comportamento antigo).
+--   TBDB_G.mat_assets = {player="https://...", center="https://...",
+--                        enabled=true, yaw=0}   (yaw: 0, 90, 180 ou 270)
+-- =====================================================================
+local MAT_BASE_URL = "https://raw.githubusercontent.com/llltrylll/ttd/teste-1/Assets/"
+local MAT_FILES = {player="TBDb_Tapete_Jogador_v0.5.12.png", center="TBDb_Tapete_Central_v0.5.12.png"}
+local MAT_TAG = "tbdb_mat_tile"
+local MAT_CENTER_SIZE = 3.90
+local MAT_THICKNESS = 0.035
+local MAT_Y = 0.84 -- centro do bloco liso antigo; face superior em 0.8575
+
+local function mat_url_ok(value)
+  return string.match(tostring(value or ""),"^https?://%S+$")~=nil
+end
+
+local function mat_config()
+  TBDB_G.mat_assets = type(TBDB_G.mat_assets)=="table" and TBDB_G.mat_assets or {}
+  return TBDB_G.mat_assets
+end
+
+local function mat_url(kind)
+  if not TBDB_G then return nil end
+  local cfg = mat_config()
+  if cfg.enabled == false then return nil end
+  local explicit = tostring(cfg[kind] or "")
+  if explicit ~= "" then
+    if mat_url_ok(explicit) then return explicit end
+    return nil
+  end
+  return MAT_BASE_URL .. MAT_FILES[kind]
+end
+
+-- O yaw do tapete sai do vetor "frente" do assento, o mesmo que local_to_world
+-- usa para posicionar tudo. Assim imagem e objetos nunca divergem, mesmo que a
+-- rotação reportada pelo hand zone use outra convenção.
+local function mat_seat_rotation(pid)
+  local fw = seat_frame(pid).forward or {}
+  local fx, fz = vec_num(fw,"x",1,0), vec_num(fw,"z",3,0)
+  if math.abs(fx) + math.abs(fz) < 0.001 then return seat_rotation(pid) end
+  local atan2 = math.atan2 or function(y,x) return math.atan(y,x) end
+  local deg = math.deg(atan2(fx,fz))
+  deg = math.floor(deg/90 + 0.5) * 90  -- assentos são sempre múltiplos de 90 graus
+  return {x=0, y=deg % 360, z=0}
+end
+
+local function mat_yaw()
+  local yaw = tonumber(mat_config().yaw) or 0
+  yaw = math.floor(yaw/90 + 0.5) * 90
+  return yaw % 360
+end
+
+local function mat_is_tile(obj)
+  if not obj then return false end
+  local has = false
+  pcall(function() has = obj.hasTag(MAT_TAG) == true end)
+  if has then return true end
+  local tag = ""
+  pcall(function() tag = tostring(obj.tag or "") end)
+  return tag == "Custom_Tile" or tag == "Tile"
+end
+
+-- O tamanho base de um Custom_Tile em escala 1 não é documentado. Em vez de
+-- supor um valor, mede-se o objeto criado e corrige-se a escala até o tamanho
+-- no mundo ser exatamente o pedido. Idempotente: pode rodar a cada refresh.
+local function mat_fit(obj, target, tries)
+  tries = tries or 0
+  if not obj then return end
+  local ok, bounds = pcall(function() return obj.getBoundsNormalized() end)
+  local swap = false
+  if not ok or type(bounds) ~= "table" then
+    -- Alternativa: getBounds() é alinhado ao mundo; com yaw de 90/270 graus
+    -- largura e profundidade chegam trocadas.
+    ok, bounds = pcall(function() return obj.getBounds() end)
+    local rot = {}
+    pcall(function() rot = obj.getRotation() end)
+    swap = math.floor(vec_num(rot,"y",2,0)/90 + 0.5) % 2 == 1
+  end
+  local size = ok and type(bounds)=="table" and bounds.size or nil
+  local sx = vec_num(size,"x",1,0)
+  local sy = vec_num(size,"y",2,0)
+  local sz = vec_num(size,"z",3,0)
+  if swap then sx, sz = sz, sx end
+  if sx < 0.001 or sy < 0.0001 or sz < 0.001 then
+    if ok and tries >= 6 then return end
+    if not ok then return end -- API indisponível: mantém a escala nominal
+    pcall(function() Wait.time(function() mat_fit(obj,target,tries+1) end,0.3) end)
+    return
+  end
+  local rx, ry, rz = target.x/sx, target.y/sy, target.z/sz
+  if math.abs(rx-1) < 0.01 and math.abs(ry-1) < 0.01 and math.abs(rz-1) < 0.01 then return end
+  local function clamp(r) return math.max(0.05, math.min(20, r)) end
+  local cur = {x=1,y=1,z=1}
+  pcall(function() cur = obj.getScale() end)
+  pcall(function()
+    obj.setScale({
+      x=vec_num(cur,"x",1,1)*clamp(rx),
+      y=vec_num(cur,"y",2,1)*clamp(ry),
+      z=vec_num(cur,"z",3,1)*clamp(rz),
+    })
+  end)
+end
+
+local function mat_apply(obj, key, name, pos, rotation, target)
+  set_memo(obj,key)
+  pcall(function() obj.setName(name) end)
+  pcall(function() obj.setDescription("Tapete visual. Não interativo: as zonas funcionais são objetos nativos.") end)
+  pcall(function() obj.setPosition(pos) end)
+  pcall(function() obj.setRotation(rotation) end)
+  pcall(function() obj.use_gravity=false end)
+  pcall(function() obj.locked=true end)
+  pcall(function() obj.interactable=false end)
+  clear_object_buttons(obj)
+  mat_fit(obj,target)
+end
+
+-- size_x / size_z: tamanho final desejado, em unidades do mundo, no sistema do
+-- assento (x = à direita do jogador, z = à frente dele).
+local function ensure_mat(found, used, key, name, url, pos, size_x, size_z, rotation)
+  used[key] = true
+  local yaw = mat_yaw()
+  local rot = {x=rotation.x or 0, y=((rotation.y or 0)+yaw)%360, z=rotation.z or 0}
+  local wx, wz = size_x, size_z
+  if yaw % 180 == 90 then wx, wz = size_z, size_x end
+  local target = {x=wx, y=MAT_THICKNESS, z=wz}
+
+  local obj = found[key]
+  if obj and not mat_is_tile(obj) then
+    pcall(function() destroyObject(obj) end)
+    found[key] = nil
+    obj = nil
+  end
+  if obj then
+    mat_apply(obj,key,name,pos,rot,target)
+    return obj
+  end
+  if pending_spawns[key] then return nil end
+  pending_spawns[key] = true
+
+  local data = {
+    Name="Custom_Tile",
+    Nickname=name,
+    Memo=key,
+    GMNotes=key,
+    Locked=true,
+    Transform={
+      posX=pos.x, posY=pos.y, posZ=pos.z,
+      rotX=rot.x, rotY=rot.y, rotZ=rot.z,
+      scaleX=wx, scaleY=MAT_THICKNESS, scaleZ=wz,
+    },
+    CustomImage={
+      ImageURL=url, ImageSecondaryURL=url,
+      ImageScalar=1.0, WidthScale=0.0,
+      CustomTile={Type=0, Thickness=0.1, Stackable=false, Stretch=true},
+    },
+  }
+  local ok, err = pcall(function()
+    spawnObjectData({
+      data=data, position=pos, rotation=rot, scale={wx,MAT_THICKNESS,wz},
+      callback_function=function(spawned)
+        pending_spawns[key] = nil
+        if not spawned then return end
+        pcall(function() spawned.addTag(VISUAL_TAG) end)
+        pcall(function() spawned.addTag(MAT_TAG) end)
+        mat_apply(spawned,key,name,pos,rot,target)
+      end,
+    })
+  end)
+  if not ok then
+    pending_spawns[key] = nil
+    printToAll("TBDb: falha ao criar o tapete '"..tostring(name).."': "..tostring(err),{1,0.4,0.25})
+  end
+  return nil
+end
+
+-- Descarta um tapete texturizado quando o jogo volta ao bloco liso.
+local function mat_drop_tile(found, key)
+  local obj = found[key]
+  if obj and mat_is_tile(obj) then
+    pcall(function() destroyObject(obj) end)
+    found[key] = nil
+  end
+end
+
 local function marker(found,used,pid,key,label,dx,dz,scale,tint,font_size)
   local memo="ZONE|"..pid.."|"..key
   ensure_block(found,used,memo,key,label,tint or {r=0.20,g=0.24,b=0.29},
@@ -2818,11 +3009,19 @@ end
 
 local function marker_set(found,used,pid,P)
   local L=player_layout(pid)
-  ensure_block(found,used,"PLAYERMAT|"..pid,"TABULEIRO DE "..pid,
-    "Área individual de "..pid..". Lojas no centro da mesa.",
-    {r=0.13,g=0.17,b=0.17},local_to_world(pid,L.board_x,(L.mat_z_min+L.mat_z_max)*0.5,0.84),
-    {L.mat_x_max-L.mat_x_min,0.035,L.mat_z_max-L.mat_z_min},seat_rotation(pid),
-    {locked=true,interactable=false,label="",font_size=10})
+  local mat_key="PLAYERMAT|"..pid
+  local mat_pos=local_to_world(pid,L.board_x,(L.mat_z_min+L.mat_z_max)*0.5,MAT_Y)
+  local mat_w,mat_d=L.mat_x_max-L.mat_x_min,L.mat_z_max-L.mat_z_min
+  local url=mat_url("player")
+  if url then
+    ensure_mat(found,used,mat_key,"TAPETE DE "..pid,url,mat_pos,mat_w,mat_d,mat_seat_rotation(pid))
+  else
+    mat_drop_tile(found,mat_key)
+    ensure_block(found,used,mat_key,"TABULEIRO DE "..pid,
+      "Área individual de "..pid..". Lojas no centro da mesa.",
+      {r=0.13,g=0.17,b=0.17},mat_pos,{mat_w,0.035,mat_d},seat_rotation(pid),
+      {locked=true,interactable=false,label="",font_size=10})
+  end
   ensure_block(found,used,"PLAYERHEADER|"..pid,"JOGADOR "..pid,
     "JOGADOR "..string.upper(pid).."  |  TABULEIRO INDIVIDUAL",
     {r=0.11,g=0.20,b=0.27},local_to_world(pid,L.board_x,1.85,0.96),
@@ -3152,6 +3351,11 @@ function TBDB_UI_Refresh()
   add_market_physical(found,used)
   add_map_shop_physical(found,used)
   add_terrain_shop_physical(found,used)
+  local center_url=mat_url("center")
+  if center_url then
+    ensure_mat(found,used,"SHARED|CENTRAL_MAT","TAPETE CENTRAL",center_url,
+      table_world(0,0,MAT_Y),MAT_CENTER_SIZE,MAT_CENTER_SIZE,{x=0,y=0,z=0})
+  end
   for key,obj in pairs(found) do
     if not used[key] then
       local held=false
@@ -3874,6 +4078,7 @@ local function tbdb_prepare_state(state)
   state.card_assets = state.card_assets or {face="", back=""}
   state.card_assets.face = tostring(state.card_assets.face or "")
   state.card_assets.back = tostring(state.card_assets.back or "")
+  state.mat_assets = type(state.mat_assets) == "table" and state.mat_assets or {}
   return state
 end
 
@@ -3903,5 +4108,4 @@ function onSave()
   if ok and type(encoded) == "string" then return encoded end
   printToAll("TBDb: não foi possível salvar o estado: " .. tostring(encoded), {1, 0.35, 0.25})
   return ""
-end
 end

@@ -1,0 +1,37 @@
+TBDb v0.5.12 - RELATÓRIO DE REVISÃO (tapetes visuais)
+
+ALTERAÇÕES
+- Global.lua: versão 0.5.12; TBDB.player_layout exportado; novo bloco "TAPETES VISUAIS"
+  (mat_url, mat_fit, ensure_mat, mat_seat_rotation); marker_set usa o tile quando há URL,
+  senão o bloco liso da v0.5.11; TBDB_UI_Refresh cria o tapete central (SHARED|CENTRAL_MAT);
+  tbdb_prepare_state normaliza state.mat_assets.
+- CORREÇÃO PRÉ-EXISTENTE: o Global.lua da v0.5.11 tinha um "end" sobrando depois de onSave()
+  (erro de sintaxe "<eof> expected"). Removido. Sem isso nenhum teste da v0.5.11 rodava.
+- Novos: tools/export_layout.lua, tools/gerar_tapete.py, tools/gerar_previa.py,
+  tests/test_mat_v0512.lua, tests/fixtures/mat_geometry_v0512.lua, 2 PNGs em Assets/, prévias em Docs/.
+- Não alterados: motor, regras, economia, catálogo, Atlas800, trilha dos inimigos (mecânica e
+  coordenadas), inventários, ações, botões nativos, coordenadas de qualquer zona.
+
+TESTES EXECUTADOS (todos PASS)
+- texlua tests/check_syntax.lua Global.lua
+- texlua tests/test_engine_v0511.lua Global.lua
+- texlua tests/test_tts_mock_v0511.lua Global.lua (120 objetos físicos; arrastes nos 4 quadrantes)
+- python3 tests/validate_ui_xml_v0511.py Global.lua (93 elementos, 41 IDs, 12 botões)
+- python3 tests/validate_ascii_icons_v0511.py Global.lua
+- texlua tests/test_mat_v0512.lua Global.lua: 4 assentos x 12 zonas nativas (48) alinhadas às
+  molduras; 11 ofertas centrais alinhadas; calibração de tamanho (mock com base errada de propósito);
+  eixos do tile = eixos de local_to_world; yaw 180; retorno exato ao bloco liso (desligado ou URL inválida);
+  sem churn de objetos em refresh repetido; sem botões falsos.
+- Testes de mutação (o teste falha quando deveria): tapete deslocado 0,1; tapete central 4,10;
+  pilha movida 0,10; mão deslocada; yaw do tile errado em 90 graus.
+
+LIMITAÇÕES (não verificáveis fora do TTS)
+- Nenhum teste rodou no cliente real do TTS. O mock não renderiza textura.
+- Orientação da imagem: assume-se que o topo da imagem de um Custom_Tile aponta para +z do objeto
+  (como nas cartas). Se aparecer de cabeça para baixo, use TBDB_G.mat_assets.yaw = 180.
+- Tamanho base e espessura do Custom_Tile são medidos em runtime; se getBoundsNormalized
+  não existir ou devolver zero, a escala nominal é mantida (6 tentativas).
+- As URLs padrão só funcionam depois que os PNGs forem publicados na branch teste-1.
+- Folga do Campo: o layout existente tem passo 0,62 x 0,65 para cartas de 0,54 x 0,59 (folga
+  0,08 / 0,06). Não alterei coordenadas; só representei a organização real.
+- Os blocos nativos são opacos, logo o tapete só aparece nas folgas, nas laterais e na mão.
