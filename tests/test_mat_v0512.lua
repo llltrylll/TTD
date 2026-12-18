@@ -327,6 +327,21 @@ TBDB_UI_Refresh()
 assert(count_memo_prefix('PLAYERMAT')==12)
 
 
+-- Comandos de diagnóstico do console não podem falhar.
+local printed={}
+local old_print=printToAll
+printToAll=function(msg) printed[#printed+1]=tostring(msg) end
+function getObjects() return registry end
+TBDB_SeatReport(); TBDB_MatDiagnostic()
+printToAll=old_print
+local seen_ok,seen_bad=0,0
+for _,m in ipairs(printed) do
+  if string.find(m,'erro ',1,true) or string.find(m,'NÃO ENCONTRADO',1,true) or string.find(m,'FORA DO LUGAR',1,true) then seen_bad=seen_bad+1 end
+  if string.find(m,' OK',1,true) or string.find(m,'dist_centro',1,true) then seen_ok=seen_ok+1 end
+end
+assert(seen_bad==0,'diagnostic commands reported a problem')
+assert(seen_ok>=4,'diagnostic commands produced output ('..seen_ok..')')
+
 -- Exporta as pegadas reais dos objetos (para tools/gerar_previa.py). Só roda com TBDB_DUMP=<arquivo>.
 local dump_path=os.getenv('TBDB_DUMP')
 if dump_path and dump_path~='' then

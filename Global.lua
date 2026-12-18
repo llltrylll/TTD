@@ -3397,6 +3397,30 @@ function TBDB_UI_Refresh()
   end
 end
 
+-- Relatório da mesa real: no console do TTS digite  lua TBDB_SeatReport()
+-- Mostra, por assento, onde está a zona de mão, para onde ela aponta e a que
+-- distância do centro fica. É o dado que define quanto espaço há para a trilha e a loja.
+function TBDB_SeatReport()
+  printToAll("TBDb: relatório dos assentos (x, z em unidades do TTS)",{0.7,0.9,1})
+  for _,pid in ipairs({"White","Brown","Red","Blue"}) do
+    local ok,err=pcall(function()
+      local f=seat_frame(pid)
+      local px,pz=vec_num(f.position,"x",1,0),vec_num(f.position,"z",3,0)
+      local fx,fz=vec_num(f.forward,"x",1,0),vec_num(f.forward,"z",3,0)
+      local rx,rz=vec_num(f.right,"x",1,0),vec_num(f.right,"z",3,0)
+      local dist=math.sqrt(px*px+pz*pz)
+      -- ponto do assento visto do centro: quanto resta até o centro andando para a frente
+      local ahead=-(px*fx+pz*fz)
+      local L=player_layout(pid)
+      local corner=local_to_world(pid,L.mat_x_max,L.mat_z_max,0)
+      printToAll(string.format(
+        "  %s: mao(%.1f, %.1f) dist_centro=%.1f  frente(%.0f,%.0f) direita(%.0f,%.0f)  ate_o_centro_a_frente=%.1f  canto_do_tapete(%.1f, %.1f)",
+        pid,px,pz,dist,fx,fz,rx,rz,ahead,vec_num(corner,"x",1,0),vec_num(corner,"z",3,0)))
+    end)
+    if not ok then printToAll("  "..pid..": erro "..tostring(err),{1,0.5,0.3}) end
+  end
+end
+
 -- Diagnóstico dos tapetes: no console do TTS digite  lua TBDB_MatDiagnostic()
 -- Mostra, para cada peça, onde ela deveria estar, onde está, o desvio e o tamanho.
 function TBDB_MatDiagnostic()
