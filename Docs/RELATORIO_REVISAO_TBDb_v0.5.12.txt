@@ -2,8 +2,9 @@ TBDb v0.5.12 - RELATÓRIO DE REVISÃO (tapetes visuais)
 
 ALTERAÇÕES
 - Global.lua: versão 0.5.12; TBDB.player_layout exportado; novo bloco "TAPETES VISUAIS"
-  (mat_url, mat_fit, ensure_mat, mat_seat_rotation); marker_set usa o tile quando há URL,
-  senão o bloco liso da v0.5.11; TBDB_UI_Refresh cria o tapete central (SHARED|CENTRAL_MAT);
+  (mat_url, mat_fit, ensure_mat, mat_seat_rotation, mat_tile_spans); marker_set cria 3 peças por
+  assento (PLAYERMAT_HAND|, PLAYERMAT|, PLAYERMAT_TRACK|) quando há URL, senão o bloco liso da
+  v0.5.11; TBDB_UI_Refresh cria a peça da loja (SHARED|CENTRAL_MAT); TBDB_MatDiagnostic() no console;
   tbdb_prepare_state normaliza state.mat_assets.
 - CORREÇÃO PRÉ-EXISTENTE: o Global.lua da v0.5.11 tinha um "end" sobrando depois de onSave()
   (erro de sintaxe "<eof> expected"). Removido. Sem isso nenhum teste da v0.5.11 rodava.
@@ -18,12 +19,17 @@ TESTES EXECUTADOS (todos PASS)
 - texlua tests/test_tts_mock_v0511.lua Global.lua (120 objetos físicos; arrastes nos 4 quadrantes)
 - python3 tests/validate_ui_xml_v0511.py Global.lua (93 elementos, 41 IDs, 12 botões)
 - python3 tests/validate_ascii_icons_v0511.py Global.lua
-- texlua tests/test_mat_v0512.lua Global.lua: 4 assentos x 12 zonas nativas (48) alinhadas às
-  molduras; 11 ofertas centrais alinhadas; calibração de tamanho (mock com base errada de propósito);
+- texlua tests/test_mat_v0512.lua Global.lua: 3 peças separadas x 4 assentos com folga >= 0,08 e sem
+  sobreposição; 4 assentos x 12 zonas nativas (48) alinhadas às molduras e dentro da peça certa; 11 ofertas centrais alinhadas; calibração de tamanho (mock com base errada de propósito);
   eixos do tile = eixos de local_to_world; yaw 180; retorno exato ao bloco liso (desligado ou URL inválida);
   sem churn de objetos em refresh repetido; sem botões falsos.
 - Testes de mutação (o teste falha quando deveria): tapete deslocado 0,1; tapete central 4,10;
   pilha movida 0,10; mão deslocada; yaw do tile errado em 90 graus.
+
+PENDÊNCIA: TRILHA
+- regras.pdf (pág. 4) mostra 36 casas em ziguezague (grade 7x11); o jogo tem 20 casas em 2 fileiras.
+  Caminho extraído em tools/trilha_pdf.json. Refazer a trilha pede ~6,9 x 4,6 unidades por assento
+  (no passo do Campo) contra 1,2 de profundidade disponível hoje, além de trail_len (motor) e testes.
 
 LIMITAÇÕES (não verificáveis fora do TTS)
 - Nenhum teste rodou no cliente real do TTS. O mock não renderiza textura.

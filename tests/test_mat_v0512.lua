@@ -139,28 +139,42 @@ local before_count=#registry
 TBDB_UI_Refresh()
 assert(#registry==before_count,'a second refresh must not create or destroy objects (no churn)')
 
--- 1) Tapetes de jogador: existem, são tiles texturizados, travados e inertes.
+-- 1) Peças do assento (como no jogo físico: MÃO/AÇÕES, BASE, TRILHA), separadas, com folga.
 local L=TBDB.player_layout('White')
-local MAT_W,MAT_D=L.mat_x_max-L.mat_x_min,L.mat_z_max-L.mat_z_min
-local expected_url='https://raw.githubusercontent.com/llltrylll/ttd/teste-1/Assets/TBDb_Tapete_Jogador_v0.5.12.png'
-local mats={}
+local MAT_W=L.mat_x_max-L.mat_x_min
+local base_url='https://raw.githubusercontent.com/llltrylll/ttd/teste-1/Assets/'
+local TILES={
+  {id='hand', key='PLAYERMAT_HAND|',file='TBDb_Tapete_Mao_v0.5.12.png'},
+  {id='base', key='PLAYERMAT|',     file='TBDb_Tapete_Base_v0.5.12.png'},
+  {id='track',key='PLAYERMAT_TRACK|',file='TBDb_Tapete_Trilha_v0.5.12.png'},
+}
+local mats={}   -- mats[pid][id]
 for _,pid in ipairs(SEATS) do
-  local o=by_memo('PLAYERMAT|'..pid)
-  assert(o,'player mat missing for '..pid)
-  assert(o.tag=='Custom_Tile','player mat must be a textured Custom_Tile')
-  assert(o.card_data.CustomImage.ImageURL==expected_url,'player mat URL')
-  assert(o.card_data.CustomImage.CustomTile.Stretch==true,'texture must stretch to the full tile')
-  assert(o.locked==true and o.interactable==false,'mat must be locked and non-interactable (never blocks cards or drags)')
-  assert(#o.buttons==0,'mat carries no buttons: no fake buttons')
-  assert(o.tags['tbdb_v056_visual'] and o.tags['tbdb_mat_tile'],'mat tags')
-  assert(o.scale.x~=MAT_W,'calibration must have corrected the nominal scale (mock base is 2.4)')
-  local b=o.getBoundsNormalized().size
-  approx(b.x,MAT_W,0.005,pid..' mat width'); approx(b.z,MAT_D,0.005,pid..' mat depth'); approx(b.y,0.035,0.001,pid..' mat thickness')
-  local r=local_rect(pid,o)
-  approx(r.cx,5.75,0.005,pid..' mat local x'); approx(r.cz,(L.mat_z_min+L.mat_z_max)/2,0.005,pid..' mat local z')
-  approx(o.getPosition().y,0.84,0.001,pid..' mat height')
-  mats[pid]=o
+  mats[pid]={}
+  for _,t in ipairs(TILES) do
+    local o=by_memo(t.key..pid)
+    assert(o,t.id..' tile missing for '..pid)
+    assert(o.tag=='Custom_Tile',t.id..' must be a textured Custom_Tile')
+    assert(o.card_data.CustomImage.ImageURL==base_url..t.file,t.id..' tile URL')
+    assert(o.card_data.CustomImage.CustomTile.Stretch==true,'texture must stretch to the full tile')
+    assert(o.locked==true and o.interactable==false,'tile must be locked and non-interactable (never blocks cards or drags)')
+    assert(#o.buttons==0,'tile carries no buttons: no fake buttons')
+    assert(o.tags['tbdb_v056_visual'] and o.tags['tbdb_mat_tile'],'tile tags')
+    local f=fixture.tiles[t.id]
+    local b=o.getBoundsNormalized().size
+    approx(b.x,f.x2-f.x1,0.005,pid..' '..t.id..' width'); approx(b.z,f.z2-f.z1,0.005,pid..' '..t.id..' depth'); approx(b.y,0.035,0.001,pid..' '..t.id..' thickness')
+    local r=local_rect(pid,o)
+    approx(r.cx,(f.x1+f.x2)/2,0.005,pid..' '..t.id..' local x'); approx(r.cz,(f.z1+f.z2)/2,0.005,pid..' '..t.id..' local z')
+    approx(o.getPosition().y,0.84,0.001,pid..' '..t.id..' height')
+    mats[pid][t.id]=o
+  end
+  assert(mats[pid].hand.scale.x~=MAT_W,'calibration must have corrected the nominal scale (mock base is 2.4)')
+  -- folga visível entre peças consecutivas (a mesa aparece entre elas) e nada de sobreposição
+  local th,tb,tt=fixture.tiles.hand,fixture.tiles.base,fixture.tiles.track
+  assert(tb.z1-th.z2>=0.08 and tt.z1-tb.z2>=0.08,pid..' tiles must be separated by a visible gap')
+  assert(th.z1==L.mat_z_min and tt.z2==L.mat_z_max,'tiles span exactly the old single-mat footprint')
 end
+assert(count_memo_prefix('PLAYERMAT')==12,'3 tiles x 4 seats')
 
 -- 2) Os quatro tapetes de jogador não se sobrepõem entre si nem ao tapete central.
 local function world_rect(o)
@@ -172,14 +186,17 @@ local function world_rect(o)
 end
 local function overlap(a,b) return math.min(a.x2,b.x2)-math.max(a.x1,b.x1)>0.02 and math.min(a.z2,b.z2)-math.max(a.z1,b.z1)>0.02 end
 local center_mat=by_memo('SHARED|CENTRAL_MAT')
-assert(center_mat and center_mat.tag=='Custom_Tile','central mat missing')
+assert(center_mat and center_mat.tag=='Custom_Tile','shop mat missing')
 assert(#center_mat.buttons==0 and center_mat.locked and center_mat.interactable==false)
+assert(center_mat.card_data.CustomImage.ImageURL==base_url..'TBDb_Tapete_Loja_v0.5.12.png','shop mat URL')
 local cb=center_mat.getBoundsNormalized().size
-approx(cb.x,3.90,0.005,'central mat width'); approx(cb.z,3.90,0.005,'central mat depth')
-approx(center_mat.getPosition().x,0,0.001,'central x'); approx(center_mat.getPosition().z,0,0.001,'central z')
-for i,a in ipairs(SEATS) do
-  assert(not overlap(world_rect(center_mat),world_rect(mats[a])),'central mat overlaps '..a)
-  for j=i+1,4 do assert(not overlap(world_rect(mats[a]),world_rect(mats[SEATS[j]])),'mats overlap '..a..'/'..SEATS[j]) end
+approx(cb.x,3.90,0.005,'shop mat width'); approx(cb.z,3.90,0.005,'shop mat depth')
+approx(center_mat.getPosition().x,0,0.001,'shop x'); approx(center_mat.getPosition().z,0,0.001,'shop z')
+local all_tiles={}
+for _,a in ipairs(SEATS) do for _,t in ipairs(TILES) do all_tiles[#all_tiles+1]={name=a..'/'..t.id,r=world_rect(mats[a][t.id])} end end
+for i,x in ipairs(all_tiles) do
+  assert(not overlap(world_rect(center_mat),x.r),'shop mat overlaps '..x.name)
+  for j=i+1,#all_tiles do assert(not overlap(x.r,all_tiles[j].r),'tiles overlap '..x.name..' / '..all_tiles[j].name) end
 end
 
 -- 3) Cada moldura do tapete cai exatamente sobre o objeto nativo correspondente.
@@ -200,14 +217,20 @@ for _,pid in ipairs(SEATS) do
     approx(r.cz,(frame.z1+frame.z2)/2,0.02,pid..' '..p[1]..' center z')
     approx(r.w,frame.x2-frame.x1,0.03,pid..' '..p[1]..' width')
     approx(r.d,frame.z2-frame.z1,0.03,pid..' '..p[1]..' depth')
-    -- e está inteiro dentro do tapete
-    assert(r.cx-r.w/2>=L.mat_x_min-0.001 and r.cx+r.w/2<=L.mat_x_max+0.001,pid..' '..p[1]..' leaves the mat in x')
-    assert(r.cz-r.d/2>=L.mat_z_min-0.001 and r.cz+r.d/2<=L.mat_z_max+0.001,pid..' '..p[1]..' leaves the mat in z')
+    -- e está inteiro dentro de UMA peça (a da sua faixa)
+    local owner=(string.match(p[1],'^pile') or string.match(p[1],'^map') or string.match(p[1],'^terrain') or p[1]=='fieldboard') and 'base' or 'track'
+    local tf=fixture.tiles[owner]
+    assert(r.cx-r.w/2>=tf.x1-0.001 and r.cx+r.w/2<=tf.x2+0.001,pid..' '..p[1]..' leaves its tile in x')
+    assert(r.cz-r.d/2>=tf.z1-0.001 and r.cz+r.d/2<=tf.z2+0.001,pid..' '..p[1]..' leaves its '..owner..' tile in z')
     checked=checked+1
   end
   -- barra de ações: só a faixa em Z é desenhada (os botões são nativos)
   local ab=local_rect(pid,by_memo('ACTIONBAR|'..pid)); local band=find_item(fixture.player,'band:02')
   approx(ab.cz,(band.z1+band.z2)/2,0.02,pid..' action band z'); approx(ab.d,band.z2-band.z1,0.03,pid..' action band depth')
+  local th=fixture.tiles.hand
+  assert(ab.cz-ab.d/2>=th.z1 and ab.cz+ab.d/2<=th.z2,pid..' action bar inside the hand tile')
+  local hdr=local_rect(pid,by_memo('PLAYERHEADER|'..pid))
+  assert(hdr.cz-hdr.d/2>=th.z1-0.03 and hdr.cz+hdr.d/2<=th.z2,pid..' header inside the hand tile')
   -- mão: todas as cartas ficam dentro da moldura tracejada
   local hand=find_item(fixture.player,'hand'); local n=0
   for _,o in ipairs(registry) do
@@ -233,7 +256,7 @@ for _,o in ipairs(registry) do
     local sc=o.getScale(); local w,d=sc.x,sc.z
     if o.tag=='Card' then w,d=2.5*sc.x,3.5*sc.z end
     local found
-    for _,it in ipairs(fixture.center) do
+    for _,it in ipairs(fixture.shop) do
       if it.kind~='mat' and math.abs((it.x1+it.x2)/2-o.getPosition().x)<0.02 and math.abs((it.z1+it.z2)/2-o.getPosition().z)<0.02 then found=it end
     end
     assert(found,'central offer without a frame: '..m)
@@ -245,7 +268,7 @@ local n=0; for _ in pairs(matched) do n=n+1 end
 assert(n==11,'11 central offers aligned with 11 frames (5 towers, 3 maps, 3 terrains), got '..n)
 
 -- 5) Nenhum botão falso: o tapete não desenha caixas de ação nem números de casas.
-for _,list in ipairs({fixture.player,fixture.center}) do
+for _,list in ipairs({fixture.player,fixture.shop}) do
   for _,it in ipairs(list) do
     assert(it.kind~='action' and it.kind~='field' and it.kind~='track','duplicated native control drawn: '..it.id)
   end
@@ -255,13 +278,15 @@ assert(#by_memo('FIELDBOARD|White').buttons==31 and #by_memo('TRACKBOARD|White')
 -- 6) Orientação: o yaw do tapete reproduz os eixos locais (x=direita, z=frente) usados por local_to_world.
 for _,pid in ipairs(SEATS) do
   local f=Player[pid].getHandTransform()
-  local a=math.rad(by_memo('PLAYERMAT|'..pid).getRotation().y)
+  for _,t in ipairs(TILES) do
+  local a=math.rad(by_memo(t.key..pid).getRotation().y)
   approx(math.sin(a),f.forward.x,0.001,pid..' tile +z axis x'); approx(math.cos(a),f.forward.z,0.001,pid..' tile +z axis z')
   approx(math.cos(a),f.right.x,0.001,pid..' tile +x axis x'); approx(-math.sin(a),f.right.z,0.001,pid..' tile +x axis z')
+  end
 end
 -- 6b) Rotação do assento: o tapete segue o yaw de cada assento.
 local want_yaw={White=0,Brown=180,Red=90,Blue=270}
-for pid,yaw in pairs(want_yaw) do approx(mats[pid].getRotation().y,yaw,0.001,pid..' mat yaw') end
+for pid,yaw in pairs(want_yaw) do for _,t in ipairs(TILES) do approx(mats[pid][t.id].getRotation().y,yaw,0.001,pid..' '..t.id..' yaw') end end
 
 -- 7) yaw de calibração (caso a imagem saia girada no TTS real): 180 mantém a pegada.
 TBDB_G.mat_assets.yaw=180
@@ -270,6 +295,7 @@ for pid,yaw in pairs(want_yaw) do
   local o=by_memo('PLAYERMAT|'..pid)
   approx(o.getRotation().y,(yaw+180)%360,0.001,pid..' mat yaw offset')
   local r=local_rect(pid,o); approx(r.cx,5.75,0.005,pid..' x after yaw'); approx(r.w,MAT_W,0.005,pid..' width after yaw')
+  approx(r.d,fixture.tiles.base.z2-fixture.tiles.base.z1,0.005,pid..' depth after yaw')
 end
 TBDB_G.mat_assets.yaw=0
 TBDB_UI_Refresh()
@@ -281,17 +307,24 @@ assert(by_memo('SHARED|CENTRAL_MAT')==nil,'central mat removed when disabled')
 for _,pid in ipairs(SEATS) do
   local o=by_memo('PLAYERMAT|'..pid)
   assert(o and o.tag=='BlockRectangle','plain v0.5.11 block returns for '..pid)
-  approx(o.scale.x,MAT_W,0.001); approx(o.scale.z,MAT_D,0.001)
+  approx(o.scale.x,MAT_W,0.001); approx(o.scale.z,L.mat_z_max-L.mat_z_min,0.001)
 end
-assert(count_memo_prefix('PLAYERMAT|')==4)
+assert(count_memo_prefix('PLAYERMAT')==4,'only the single v0.5.11 block per seat remains')
 TBDB_G.mat_assets.enabled=true
-TBDB_G.mat_assets.player='ftp://invalid'
+TBDB_G.mat_assets.base='ftp://invalid'
 TBDB_UI_Refresh()
 assert(by_memo('PLAYERMAT|White').tag=='BlockRectangle','invalid URL falls back to the plain block')
-TBDB_G.mat_assets.player=''
+TBDB_G.mat_assets.base=''
 TBDB_UI_Refresh()
 assert(by_memo('PLAYERMAT|White').tag=='Custom_Tile' and by_memo('SHARED|CENTRAL_MAT'),'mats return after re-enabling')
-assert(count_memo_prefix('PLAYERMAT|')==4,'exactly one mat per seat after toggling')
+assert(count_memo_prefix('PLAYERMAT')==12,'exactly three tiles per seat after toggling')
+-- uma URL inválida só numa peça solta essa peça, sem derrubar as outras
+TBDB_G.mat_assets.track='not a url'
+TBDB_UI_Refresh()
+assert(by_memo('PLAYERMAT_TRACK|White')==nil and by_memo('PLAYERMAT_HAND|White') and by_memo('PLAYERMAT|White').tag=='Custom_Tile','a bad URL drops only that tile')
+TBDB_G.mat_assets.track=''
+TBDB_UI_Refresh()
+assert(count_memo_prefix('PLAYERMAT')==12)
 
 
 -- Exporta as pegadas reais dos objetos (para tools/gerar_previa.py). Só roda com TBDB_DUMP=<arquivo>.
@@ -302,8 +335,8 @@ if dump_path and dump_path~='' then
   for _,pid in ipairs(SEATS) do
     for _,o in ipairs(registry) do
       local m=o.memo or ''
-      local tail=string.match(m,'^[A-Z]+|'..pid..'|?') and true
-      if tail and not string.match(m,'^PLAYERMAT') then
+      local tail=string.match(m,'^[A-Z_]+|'..pid..'|?') and true
+      if tail then
         local r=local_rect(pid,o); add(pid,m,r.cx,r.cz,r.w,r.d,o.tag)
       end
     end
@@ -319,4 +352,4 @@ if dump_path and dump_path~='' then
   local f=assert(io.open(dump_path,'w')); f:write('['..table.concat(out,',\n')..']'); f:close()
 end
 
-print('MAT v0.5.12 PASS: 4 seats x 12 native zones aligned, 11 central offers aligned, calibration, yaw, fallback, no fake buttons ('..checked..' zone checks)')
+print('MAT v0.5.12 PASS: 3 separate tiles x 4 seats + shop mat, 4 seats x 12 native zones aligned, 11 shop offers aligned, calibration, yaw, fallback, no fake buttons ('..checked..' zone checks)')

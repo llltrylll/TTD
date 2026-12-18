@@ -46,4 +46,7 @@ local function encode(v)
   error("tipo não exportável: " .. t)
 end
 
-io.write(encode({versao = TBDB.VERSAO, layout = TBDB.player_layout("White")}), "\n")
+assert(TBDB.mat_tile_spans, "TBDB.mat_tile_spans não está exportado pelo Global.lua")
+local layout = TBDB.player_layout("White")
+layout.tiles = TBDB.mat_tile_spans(layout)
+io.write(encode({versao = TBDB.VERSAO, layout = layout}), "\n")

@@ -176,15 +176,22 @@ INVENTORY_ZONE = 0.86
 HAND_X = (2.38, 9.12)  # extensão das cartas da mão (até 7 cartas, passo 0.95)
 
 
-def build_player_mat(L, geo):
-    x1, x2, z1, z2 = L["mat_x_min"], L["mat_x_max"], L["mat_z_min"], L["mat_z_max"]
+def build_player_tile(L, geo, tile):
+    """Uma das três peças do assento (mão/ações, base, trilha), como no jogo físico.
+
+    Todo o conteúdo é calculado em coordenadas do assento e recortado pela
+    superfície da peça; só a peça dona de cada elemento o desenha.
+    """
+    x1, x2 = L["mat_x_min"], L["mat_x_max"]
+    z1, z2 = tile["z1"], tile["z2"]
     s = Surface(x1, x2, z1, z2)
     g = geo.add
     px = 1.0 / PPU
 
-    # Moldura externa dupla.
+    # Moldura própria da peça (dupla): deixa claro que cada peça é separada.
     s.rect(x1 + 3 * px, x2 - 3 * px, z1 + 3 * px, z2 - 3 * px, C["strong"], 3)
     s.rect(x1 + 10 * px, x2 - 10 * px, z1 + 10 * px, z2 - 10 * px, C["dim"], 2)
+    g("tile:" + tile["id"], "tile", x1, x2, z1, z2)
 
     # --- faixas verticais (tudo derivado do layout) ------------------------
     hand_half = L["hand_scale"][2] / 2
@@ -210,7 +217,7 @@ def build_player_mat(L, geo):
     bar_x = x1 + 0.12
     txt_x = x1 + 0.205
     bands = [
-        ("01", "MÃO", hand_lo + 0.03, hand_hi + 0.045, "mute"),
+        ("01", "MÃO", hand_lo - 0.005, hand_hi + 0.045, "mute"),
         ("02", "AÇÕES", act_lo, act_hi, "blue"),
         ("03", "APOIO", pile_lo, pile_hi, "slate"),
         ("04", "MAPAS · TERRENOS", map_lo, map_hi, "indigo"),
@@ -225,23 +232,20 @@ def build_player_mat(L, geo):
         # marca espelhada, discreta, no lado direito
         s.line((x2 - 0.12, lo), (x2 - 0.12, hi), C["dim"], 2)
         g("band:" + code, "band", x1, x2, lo, hi)
-    g("mat", "mat", x1, x2, z1, z2)
 
     # --- cabeçalho: só texto fixo, fora do bloco PLAYERHEADER (x 3.80..7.70) -
-    zh = z1 + 0.105
+    zh = L["mat_z_min"] + 0.068
     s.text(x1 + 0.62, zh, "TBDb //", 21, C["mute"], bold=True)
     s.text(x2 - 0.62, zh, "TAPETE", 21, C["mute"], bold=True)
 
     # --- 01 MÃO: moldura tracejada com colchetes ---------------------------
-    h_lo = hand_lo + 0.03
+    h_lo = hand_lo - 0.005
     h_hi = hand_hi + 0.045
     s.rect(HAND_X[0], HAND_X[1], h_lo, h_hi, C["line"], 2, dash=(14, 9))
     s.brackets(HAND_X[0], HAND_X[1], h_lo, h_hi, C["strong"], 0.12, 3)
     g("hand", "hand", HAND_X[0], HAND_X[1], h_lo, h_hi)
 
     # --- réguas nas folgas entre as faixas --------------------------------
-    gap_act_pile = (act_hi + pile_lo) / 2
-    s.line((act_x1, gap_act_pile), (act_x2, gap_act_pile), C["dim"], 2, dash=(16, 10))
     # --- 03 APOIO: régua superior colorida por categoria + divisórias ------
     top_rule = pile_lo - 0.035
     bot_rule = (pile_hi + map_lo) / 2
@@ -287,12 +291,14 @@ def build_player_mat(L, geo):
     s.line((act_x1, rule_map_field), (act_x2, rule_map_field), C["line"], 2)
 
     # --- 05 CAMPO / 06 TRILHA: só réguas e marcas de canto -----------------
-    for col, lo, hi in (("green", field_lo, field_hi), ("red", trk_lo, trk_hi)):
-        s.brackets(board_x1 - 0.035, board_x2 + 0.035, lo - 0.01, hi + 0.01, C[col], 0.10, 3)
+    s.brackets(board_x1 - 0.035, board_x2 + 0.035, field_lo - 0.01, field_hi + 0.01, C["green"], 0.10, 3)
+    # O bloco da trilha encosta na borda de cima da peça: só os cantos de baixo cabem.
+    bx1, bx2, bz = board_x1 - 0.035, board_x2 + 0.035, trk_lo - 0.01
+    for cx, sx in ((bx1, 1), (bx2, -1)):
+        s.line((cx, bz), (cx + sx * 0.10, bz), C["red"], 3)
+        s.line((cx, bz), (cx, bz + 0.10), C["red"], 3)
     g("fieldboard", "board", board_x1, board_x2, field_lo, field_hi)
     g("trackboard", "board", board_x1, board_x2, trk_lo, trk_hi)
-    rule_field_track = (field_hi + trk_lo) / 2
-    s.line((act_x1, rule_field_track), (act_x2, rule_field_track), C["dim"], 2, dash=(16, 10))
 
     # trilha: entrada (casa 01), saída (casa 20) e curva 10 -> 11
     zr1, zr2 = L["track_dz"][0], L["track_dz"][1]
@@ -309,7 +315,7 @@ def build_player_mat(L, geo):
 
 
 # ---------------------------------------------------------------------------
-# Tapete central: quadrado 3.90 x 3.90 centrado na mesa, SEM TEXTO (quatro
+# Tapete da LOJA: quadrado 3.90 x 3.90 centrado na mesa, SEM TEXTO (quatro
 # assentos o leem de lados diferentes). Os textos são as barras nativas.
 # ---------------------------------------------------------------------------
 
@@ -322,7 +328,7 @@ MAP_ROW = {"z": -0.02, "xs": [-1.20, 0.0, 1.20], "w": 0.54, "d": 0.76}
 TERRAIN_ROW = {"z": 0.98, "xs": [-1.20, 0.0, 1.20], "w": 0.54, "d": 0.76}
 
 
-def build_center_mat(geo):
+def build_shop_mat(geo):
     m = CENTER_MAT
     s = Surface(m["x1"], m["x2"], m["z1"], m["z2"])
     g = geo.add
@@ -381,27 +387,40 @@ def main():
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
 
-    pgeo, cgeo = Geometry(), Geometry()
-    player = build_player_mat(L, pgeo)
-    center = build_center_mat(cgeo)
-    p_path = out / f"TBDb_Tapete_Jogador_v{version}.png"
-    c_path = out / f"TBDb_Tapete_Central_v{version}.png"
-    player.save(p_path)
-    center.save(c_path)
+    names = {"hand": "Mao", "base": "Base", "track": "Trilha"}
+    for old in out.glob("TBDb_Tapete_*_v*.png"):
+        old.unlink()  # remove versões anteriores (Jogador/Central da primeira tentativa)
+    items, seen, sizes, tiles = [], set(), {}, {}
+    for tile in L["tiles"]:
+        geo = Geometry()
+        surf = build_player_tile(L, geo, tile)
+        path = out / f"TBDb_Tapete_{names[tile['id']]}_v{version}.png"
+        surf.save(path)
+        sizes[tile["id"]] = [surf.w, surf.h]
+        tiles[tile["id"]] = {"x1": L["mat_x_min"], "x2": L["mat_x_max"], "z1": tile["z1"], "z2": tile["z2"]}
+        for it in geo.items:
+            if it["id"] not in seen and it["kind"] != "tile":
+                seen.add(it["id"])
+                items.append(it)
+    cgeo = Geometry()
+    shop = build_shop_mat(cgeo)
+    shop_path = out / f"TBDb_Tapete_Loja_v{version}.png"
+    shop.save(shop_path)
+    sizes["shop"] = [shop.w, shop.h]
 
     fixture = {
         "versao": version,
         "ppu": PPU,
-        "player_png": [player.w, player.h],
-        "center_png": [center.w, center.h],
-        "player": pgeo.items,
-        "center": cgeo.items,
+        "png": sizes,
+        "tiles": tiles,
+        "player": items,
+        "shop": cgeo.items,
     }
     fx = Path(args.fixture)
     fx.parent.mkdir(parents=True, exist_ok=True)
     body = "-- GERADO por tools/gerar_tapete.py; não editar à mão.\nreturn " + lua_value(fixture) + "\n"
     fx.write_text(body, encoding="utf-8")
-    print(f"OK {p_path} ({player.w}x{player.h}), {c_path} ({center.w}x{center.h}), {fx}")
+    print(f"OK {sizes} {fx}")
 
 
 if __name__ == "__main__":

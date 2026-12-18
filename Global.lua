@@ -2811,13 +2811,19 @@ end
 -- ABAIXO de todos os objetos nativos. Posição e tamanho saem das mesmas
 -- funções (local_to_world / player_layout) que posicionam as cartas.
 -- Sem URL válida, o jogo volta ao bloco liso da v0.5.11 (comportamento antigo).
---   TBDB_G.mat_assets = {player="https://...", center="https://...",
---                        enabled=true, yaw=0}   (yaw: 0, 90, 180 ou 270)
+-- Como no jogo físico (regras.pdf), as peças são SEPARADAS: por assento há três
+-- (MÃO/AÇÕES, BASE, TRILHA) com folga entre elas, e a LOJA é uma peça central.
+--   TBDB_G.mat_assets = {hand="https://...", base="https://...", track="https://...",
+--                        shop="https://...", enabled=true, yaw=0}  (yaw: 0, 90, 180 ou 270)
 -- =====================================================================
 local MAT_BASE_URL = "https://raw.githubusercontent.com/llltrylll/ttd/teste-1/Assets/"
-local MAT_FILES = {player="TBDb_Tapete_Jogador_v0.5.12.png", center="TBDb_Tapete_Central_v0.5.12.png"}
+local MAT_FILES = {
+  hand="TBDb_Tapete_Mao_v0.5.12.png", base="TBDb_Tapete_Base_v0.5.12.png",
+  track="TBDb_Tapete_Trilha_v0.5.12.png", shop="TBDb_Tapete_Loja_v0.5.12.png",
+}
+local MAT_TILE_GAP = 0.09 -- folga visível entre as peças de um mesmo assento
 local MAT_TAG = "tbdb_mat_tile"
-local MAT_CENTER_SIZE = 3.90
+local MAT_SHOP_SIZE = 3.90
 local MAT_THICKNESS = 0.035
 local MAT_Y = 0.84 -- centro do bloco liso antigo; face superior em 0.8575
 
@@ -3007,19 +3013,45 @@ local function shared_marker(found,used,key,label,x,z,scale,tint,font_size)
     {locked=true,interactable=false,label=label,font_size=font_size or 22,font_color={r=0.96,g=0.97,b=0.99}})
 end
 
+-- Peças do assento, em coordenadas locais (z à frente). Os cortes ficam no meio
+-- das folgas reais entre as faixas: nenhuma peça cobre o bloco de outra faixa.
+local function mat_tile_spans(L)
+  local act_hi=L.action_dz+L.action_scale[3]/2
+  local pile_lo=L.piles_dz-L.pile_scale[3]/2
+  local field_hi=L.field_rows[2]+L.field_board_scale[3]/2
+  local track_lo=(L.track_dz[1]+L.track_dz[2])/2-L.track_scale[3]/2
+  local cut1,cut2=(act_hi+pile_lo)/2,(field_hi+track_lo)/2
+  local half=MAT_TILE_GAP/2
+  return {
+    {id="hand", key="PLAYERMAT_HAND|", name="TAPETE MÃO ", z1=L.mat_z_min, z2=cut1-half},
+    {id="base", key="PLAYERMAT|",      name="TAPETE BASE ", z1=cut1+half,  z2=cut2-half},
+    {id="track",key="PLAYERMAT_TRACK|",name="TAPETE TRILHA ",z1=cut2+half, z2=L.mat_z_max},
+  }
+end
+TBDB.mat_tile_spans = mat_tile_spans
+
 local function marker_set(found,used,pid,P)
   local L=player_layout(pid)
   local mat_key="PLAYERMAT|"..pid
-  local mat_pos=local_to_world(pid,L.board_x,(L.mat_z_min+L.mat_z_max)*0.5,MAT_Y)
-  local mat_w,mat_d=L.mat_x_max-L.mat_x_min,L.mat_z_max-L.mat_z_min
-  local url=mat_url("player")
-  if url then
-    ensure_mat(found,used,mat_key,"TAPETE DE "..pid,url,mat_pos,mat_w,mat_d,mat_seat_rotation(pid))
+  local mat_w=L.mat_x_max-L.mat_x_min
+  local rotation=mat_seat_rotation(pid)
+  if mat_url("base") then
+    for _,tile in ipairs(mat_tile_spans(L)) do
+      local url=mat_url(tile.id)
+      local key=tile.key..pid
+      if url then
+        ensure_mat(found,used,key,tile.name..pid,url,
+          local_to_world(pid,L.board_x,(tile.z1+tile.z2)*0.5,MAT_Y),mat_w,tile.z2-tile.z1,rotation)
+      else
+        mat_drop_tile(found,key)
+      end
+    end
   else
     mat_drop_tile(found,mat_key)
     ensure_block(found,used,mat_key,"TABULEIRO DE "..pid,
       "Área individual de "..pid..". Lojas no centro da mesa.",
-      {r=0.13,g=0.17,b=0.17},mat_pos,{mat_w,0.035,mat_d},seat_rotation(pid),
+      {r=0.13,g=0.17,b=0.17},local_to_world(pid,L.board_x,(L.mat_z_min+L.mat_z_max)*0.5,MAT_Y),
+      {mat_w,0.035,L.mat_z_max-L.mat_z_min},seat_rotation(pid),
       {locked=true,interactable=false,label="",font_size=10})
   end
   ensure_block(found,used,"PLAYERHEADER|"..pid,"JOGADOR "..pid,
@@ -3351,16 +3383,53 @@ function TBDB_UI_Refresh()
   add_market_physical(found,used)
   add_map_shop_physical(found,used)
   add_terrain_shop_physical(found,used)
-  local center_url=mat_url("center")
-  if center_url then
-    ensure_mat(found,used,"SHARED|CENTRAL_MAT","TAPETE CENTRAL",center_url,
-      table_world(0,0,MAT_Y),MAT_CENTER_SIZE,MAT_CENTER_SIZE,{x=0,y=0,z=0})
+  local shop_url=mat_url("shop")
+  if shop_url then
+    ensure_mat(found,used,"SHARED|CENTRAL_MAT","TAPETE DA LOJA",shop_url,
+      table_world(0,0,MAT_Y),MAT_SHOP_SIZE,MAT_SHOP_SIZE,{x=0,y=0,z=0})
   end
   for key,obj in pairs(found) do
     if not used[key] then
       local held=false
       pcall(function() held=obj.held_by_color~=nil and obj.held_by_color~="" end)
       if not held then pcall(function() destroyObject(obj) end) end
+    end
+  end
+end
+
+-- Diagnóstico dos tapetes: no console do TTS digite  lua TBDB_MatDiagnostic()
+-- Mostra, para cada peça, onde ela deveria estar, onde está, o desvio e o tamanho.
+function TBDB_MatDiagnostic()
+  local by_memo={}
+  pcall(function()
+    for _,o in ipairs(getObjects()) do
+      local m=""
+      pcall(function() m=o.getGMNotes() or "" end)
+      if m=="" then pcall(function() m=o.memo or "" end) end
+      if string.match(m,"^PLAYERMAT") or m=="SHARED|CENTRAL_MAT" then by_memo[m]=o end
+    end
+  end)
+  local function report(key,expected)
+    local o=by_memo[key]
+    if not o then printToAll("TBDb tapete "..key..": NÃO ENCONTRADO",{1,0.5,0.3}); return end
+    local p=o.getPosition()
+    local dist=math.sqrt((p.x-expected.x)^2+(p.z-expected.z)^2)
+    local size="?"
+    pcall(function() local b=o.getBoundsNormalized().size; size=string.format("%.2fx%.2f",b.x,b.z) end)
+    local yaw=0
+    pcall(function() yaw=o.getRotation().y end)
+    local ok=dist<0.02
+    printToAll(string.format("TBDb tapete %s: pos(%.2f, %.2f) esperado(%.2f, %.2f) desvio=%.3f tam=%s yaw=%.0f %s",
+      key,p.x,p.z,expected.x,expected.z,dist,size,yaw,ok and "OK" or "FORA DO LUGAR"),
+      ok and {0.5,1,0.6} or {1,0.5,0.3})
+  end
+  report("SHARED|CENTRAL_MAT",table_world(0,0,MAT_Y))
+  for _,pid in ipairs({"White","Brown","Red","Blue"}) do
+    if TBDB_G.players and TBDB_G.players[pid] then
+      local L=player_layout(pid)
+      for _,tile in ipairs(mat_tile_spans(L)) do
+        report(tile.key..pid,local_to_world(pid,L.board_x,(tile.z1+tile.z2)*0.5,MAT_Y))
+      end
     end
   end
 end

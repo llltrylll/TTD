@@ -37,11 +37,24 @@ def color_for(memo):
     return COLORS.get(memo.split("|")[0], (60, 70, 80))
 
 
+TABLE = (36, 29, 27)  # cor de "mesa" da prévia: aparece nas folgas entre as peças
+TILE_FILES = {"PLAYERMAT_HAND": "Mao", "PLAYERMAT": "Base", "PLAYERMAT_TRACK": "Trilha"}
+
+
 def seat_composite(items, scale):
-    mat = Image.open(ROOT / "Assets" / "TBDb_Tapete_Jogador_v0.5.12.png").convert("RGB")
     w, h = round((X2 - X1) * scale), round((Z2 - Z1) * scale)
-    img = mat.resize((w, h), Image.LANCZOS)
+    img = Image.new("RGB", (w, h), TABLE)
     d = ImageDraw.Draw(img)
+    # peças do assento, cada uma na sua posição real (com a folga entre elas)
+    for it in items:
+        kind = it["memo"].split("|")[0]
+        if kind not in TILE_FILES or it["tag"] != "Custom_Tile":
+            continue
+        tex = Image.open(ROOT / "Assets" / f"TBDb_Tapete_{TILE_FILES[kind]}_v0.5.12.png").convert("RGB")
+        tw, th = round(it["w"] * scale), round(it["d"] * scale)
+        x = round((it["x"] - it["w"] / 2 - X1) * scale)
+        y = round((Z2 - it["z"] - it["d"] / 2) * scale)
+        img.paste(tex.resize((tw, th), Image.LANCZOS), (x, y))
     order = ["PLAYERHEADER", "ACTIONBAR", "FIELDBOARD", "TRACKBOARD", "PILE", "MAPSLOT",
              "MAPINVZONE", "TERRAINSLOT", "TERRAININVZONE", "CARD", "DECKTOP"]
     items = sorted(items, key=lambda i: order.index(i["memo"].split("|")[0]) if i["memo"].split("|")[0] in order else 99)
@@ -69,7 +82,7 @@ def main():
     s2 = 46
     R = 11.0
     size = round(2 * R * s2)
-    canvas = Image.new("RGB", (size, size), (20, 24, 30))
+    canvas = Image.new("RGB", (size, size), TABLE)
     cx = cy = size / 2
     comp = seat_composite
     for pid, ((px, pz), (rx, rz), (fx, fz)) in SEATS.items():
@@ -90,7 +103,7 @@ def main():
         wmask = mask.transform(canvas.size, Image.AFFINE, coef, resample=Image.NEAREST)
         canvas.paste(warped, (0, 0), wmask)
     # tapete central + lojas
-    cm = Image.open(ROOT / "Assets" / "TBDb_Tapete_Central_v0.5.12.png").convert("RGB")
+    cm = Image.open(ROOT / "Assets" / "TBDb_Tapete_Loja_v0.5.12.png").convert("RGB")
     cs = round(3.90 * s2)
     cm = cm.resize((cs, cs), Image.LANCZOS)
     canvas.paste(cm, (round(cx - cs / 2), round(cy - cs / 2)))

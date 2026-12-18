@@ -1,0 +1,188 @@
+{
+ "fonte": "regras.pdf, página 4 (imagem 'Trilha')",
+ "descricao": "Caminho dos inimigos extraído por análise de imagem: 36 casas em grade de 7 linhas x 11 colunas. linha 0 = topo da imagem, coluna 0 = esquerda. A ordem segue as setas brancas; a casa 1 é a entrada dos inimigos e a casa 36 é a última (inimigo ali desclassifica o jogador).",
+ "linhas": 7,
+ "colunas": 11,
+ "casas": [
+  {
+   "n": 1,
+   "linha": 5,
+   "coluna": 0
+  },
+  {
+   "n": 2,
+   "linha": 5,
+   "coluna": 1
+  },
+  {
+   "n": 3,
+   "linha": 5,
+   "coluna": 2
+  },
+  {
+   "n": 4,
+   "linha": 5,
+   "coluna": 3
+  },
+  {
+   "n": 5,
+   "linha": 4,
+   "coluna": 3
+  },
+  {
+   "n": 6,
+   "linha": 4,
+   "coluna": 4
+  },
+  {
+   "n": 7,
+   "linha": 4,
+   "coluna": 5
+  },
+  {
+   "n": 8,
+   "linha": 5,
+   "coluna": 5
+  },
+  {
+   "n": 9,
+   "linha": 6,
+   "coluna": 5
+  },
+  {
+   "n": 10,
+   "linha": 6,
+   "coluna": 6
+  },
+  {
+   "n": 11,
+   "linha": 6,
+   "coluna": 7
+  },
+  {
+   "n": 12,
+   "linha": 5,
+   "coluna": 7
+  },
+  {
+   "n": 13,
+   "linha": 5,
+   "coluna": 8
+  },
+  {
+   "n": 14,
+   "linha": 5,
+   "coluna": 9
+  },
+  {
+   "n": 15,
+   "linha": 4,
+   "coluna": 9
+  },
+  {
+   "n": 16,
+   "linha": 3,
+   "coluna": 9
+  },
+  {
+   "n": 17,
+   "linha": 3,
+   "coluna": 10
+  },
+  {
+   "n": 18,
+   "linha": 2,
+   "coluna": 10
+  },
+  {
+   "n": 19,
+   "linha": 1,
+   "coluna": 10
+  },
+  {
+   "n": 20,
+   "linha": 1,
+   "coluna": 9
+  },
+  {
+   "n": 21,
+   "linha": 1,
+   "coluna": 8
+  },
+  {
+   "n": 22,
+   "linha": 1,
+   "coluna": 7
+  },
+  {
+   "n": 23,
+   "linha": 0,
+   "coluna": 7
+  },
+  {
+   "n": 24,
+   "linha": 0,
+   "coluna": 6
+  },
+  {
+   "n": 25,
+   "linha": 0,
+   "coluna": 5
+  },
+  {
+   "n": 26,
+   "linha": 1,
+   "coluna": 5
+  },
+  {
+   "n": 27,
+   "linha": 2,
+   "coluna": 5
+  },
+  {
+   "n": 28,
+   "linha": 2,
+   "coluna": 4
+  },
+  {
+   "n": 29,
+   "linha": 2,
+   "coluna": 3
+  },
+  {
+   "n": 30,
+   "linha": 1,
+   "coluna": 3
+  },
+  {
+   "n": 31,
+   "linha": 0,
+   "coluna": 3
+  },
+  {
+   "n": 32,
+   "linha": 0,
+   "coluna": 2
+  },
+  {
+   "n": 33,
+   "linha": 0,
+   "coluna": 1
+  },
+  {
+   "n": 34,
+   "linha": 1,
+   "coluna": 1
+  },
+  {
+   "n": 35,
+   "linha": 2,
+   "coluna": 1
+  },
+  {
+   "n": 36,
+   "linha": 2,
+   "coluna": 0
+  }
+ ]
+}
