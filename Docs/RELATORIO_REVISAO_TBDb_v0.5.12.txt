@@ -50,3 +50,9 @@ O QUE NÃO FOI VERIFICADO (só mock)
 - Equilíbrio: trilha de 36 casas muda a dificuldade. Nenhuma torre do catálogo tem HP (o teste dá HP a
   Scolt apenas em memória).
 - Campo continua 3x10; o PDF desenha 3x11.
+
+ASSETS AUTOMATICOS E PACOTE DE TESTE
+- TBDB_AutoAssets(): lista Assets/ via API do GitHub e aplica faces, verso e tapetes por nome; ?v=sha; URL manual tem prioridade; falha de rede mantem os padroes. Testado em mock (secao 7 de test_loja_trilha_v0512).
+- Nao verificado: chamada WebRequest real no TTS; limite da API do GitHub (60 req/h por IP sem token).
+- Folha de cartas e verso nao estao no repositorio: enviar uma vez para Assets/.
+- tools/empacotar_teste.py gera o save .json (4 zonas de mao em cruz a 16, mesa Table_RPG). Formato do save nao validado no TTS real; plano B: colar Global.lua.

@@ -142,7 +142,7 @@ assert(#registry==before_count,'a second refresh must not create or destroy obje
 -- 1) Peças do assento (como no jogo físico: MÃO/AÇÕES, BASE, TRILHA), separadas, com folga.
 local L=TBDB.player_layout('White')
 local MAT_W=L.mat_x_max-L.mat_x_min
-local base_url='https://raw.githubusercontent.com/llltrylll/ttd/teste-1/Assets/'
+local base_url='https://raw.githubusercontent.com/llltrylll/TTD/teste-1/Assets/'
 local TILES={
   {id='hand', key='PLAYERMAT_HAND|',file='TBDb_Tapete_Mao_v0.5.12.png'},
   {id='base', key='PLAYERMAT|',     file='TBDb_Tapete_Base_v0.5.12.png'},

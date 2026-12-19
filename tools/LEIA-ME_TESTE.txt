@@ -1,0 +1,52 @@
+TBDb v{VERSAO} - PACOTE DE TESTE PARA O TABLETOP SIMULATOR
+============================================================
+
+O QUE E
+  Um save pronto: ja traz o Global.lua, quatro zonas de mao em CRUZ (White sul, Brown norte,
+  Red oeste, Blue leste, a 16 unidades do centro) e mesa grande. As imagens NAO precisam de URL:
+  o jogo lista a pasta Assets/ do GitHub (llltrylll/TTD, branch teste-1) e aplica tudo sozinho.
+
+PASSO A PASSO
+  1. Copie o conteudo de "1_Saves" (o .json e o .png) para a pasta de saves do TTS:
+       Windows: Documentos\My Games\Tabletop Simulator\Saves\
+       macOS:   ~/Library/Tabletop Simulator/Saves/
+       Linux:   ~/.local/share/Tabletop Simulator/Saves/
+  2. No TTS: Games > Save & Load > escolha "{NOME}".   (precisa de internet: baixa as imagens do GitHub)
+  3. Veja o chat. Deve aparecer:
+       "TBDb v{VERSAO} carregado..."
+       "TBDb: assets automaticos aplicados (N arquivos do GitHub)..."   <- se faltar a folha de cartas, ele diz quais arquivos faltam
+  4. Escolha o mapa na tela inicial e inicie. (Voce como host/admin pode sentar em qualquer cor.)
+
+  Alternativa sem o save: abra um jogo seu, Scripting > Global, cole "2_Script_avulso/Global.lua",
+  Save & Play. Neste caso as zonas de mao sao as do seu jogo (rode o comando de medicao abaixo).
+
+CARTAS (uma unica vez)
+  A folha de faces e o verso das cartas NAO estao no repositorio. Envie os dois arquivos para a
+  pasta Assets/ da branch teste-1 (GitHub: Add file > Upload files), com estes nomes:
+       TBDb_CardFaces_10x10.png
+       TBDb_CardBack.png
+  Dai em diante o jogo os encontra sozinho, sem colar URL. Trocou um arquivo? Envie o novo
+  com o mesmo nome: a URL muda sozinha (?v=<sha>) e o TTS baixa a versao nova.
+
+COMANDOS DO CONSOLE (tecla ~, digite com "lua " na frente)
+  lua TBDB_SeatReport()        mede a mesa: onde fica cada mao, distancia ao centro, "OK" ou "APERTADO"
+  lua TBDB_MatDiagnostic()     tapetes: posicao esperada x real, tamanho, giro
+  lua TBDB_TrilhaInverter()    gira a trilha 180 graus (se aparecer de ponta-cabeca); de novo para voltar
+  lua TBDB_G.mat_assets.yaw=180   se a IMAGEM dos tapetes aparecer de cabeca para baixo (0, 90, 180, 270)
+  lua TBDB_G.mat_assets.enabled=false   desliga os tapetes (volta aos blocos lisos)
+
+O QUE CONFERIR (e me mandar prints + o texto do chat)
+  [ ] Quatro jogadores nos quatro lados, cada tabuleiro centrado no seu lado, virado para o centro.
+  [ ] Loja no centro: 6 torres, 3 mapas, 3 terrenos e a barra DESCARTE DA LOJA.
+  [ ] Arrastar uma torre da loja para o DESCARTE DA LOJA: paga o custo e entra outra no lugar.
+  [ ] Trilha ao lado direito do tabuleiro: entrada na casa 36 (alto a esquerda), fim na 01 (X).
+      Inimigos andam do numero maior para o menor.
+  [ ] Cada casa da Trilha (36) e do Campo (30) e um bloco com numero no centro.
+  [ ] Os tapetes (desenhos) ficam sob os blocos, nao deslocados, e nao atrapalham arrastar cartas.
+  [ ] Mao com mais de 5 cartas: o leque cabe na moldura e nao some.
+  [ ] Resultado de lua TBDB_SeatReport(): copie as linhas "espaco:" (OK ou APERTADO).
+
+SE ALGO ESTIVER ERRADO
+  - Mesa menor que o layout (APERTADO): me diga a distancia que o SeatReport mostrou.
+  - Tapetes sem imagem: o chat mostra qual arquivo/URL falhou; confirme que ha internet e que os PNGs
+    estao em Assets/ da branch teste-1.

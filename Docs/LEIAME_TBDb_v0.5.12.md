@@ -60,7 +60,7 @@ Se qualquer coordenada mudar em `player_layout`/`SHOP`, rode `python3 tools/gera
 
 ## Configuração (opcional)
 
-PNGs buscados em `https://raw.githubusercontent.com/llltrylll/ttd/teste-1/Assets/`. No console do TTS:
+PNGs buscados em `https://raw.githubusercontent.com/llltrylll/TTD/teste-1/Assets/`. No console do TTS:
 
 ```lua
 TBDB_G.mat_assets.yaw = 180       -- se a imagem aparecer de cabeça para baixo (0, 90, 180, 270)
@@ -72,3 +72,8 @@ TBDB_G.mat_assets.enabled = false -- volta ao bloco liso da v0.5.11
 ## Limites
 
 Nada foi testado no TTS real (só mock). O tamanho do botão de rótulo de cada casa segue a mesma fórmula dos demais rótulos nativos; se o texto parecer grande ou pequeno demais no TTS real, ajustar `add_cell_label`.
+
+
+## Assets automáticos
+Ao carregar, o jogo lista a pasta `Assets/` do GitHub (`llltrylll/TTD`, branch `teste-1`) e aplica sozinho, pelo nome, a folha de faces (`*CardFaces*`), o verso (`*CardBack*`) e os quatro tapetes (`*Tapete_Mao|Base|Trilha|Loja*`). Arquivo novo com o mesmo nome muda de URL sozinho (`?v=sha`). URL digitada à mão na UI tem prioridade. `lua TBDB_AutoAssets()` refaz a busca. Se a folha de cartas/verso não estiverem na pasta, o chat avisa quais faltam.
+Pacote de teste: `python3 tools/empacotar_teste.py` gera `TBDb_v0.5.12_TESTE.zip` (save pronto + Global.lua + LEIA-ME).

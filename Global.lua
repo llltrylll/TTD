@@ -2839,7 +2839,7 @@ end
 --   TBDB_G.mat_assets = {hand="https://...", base="https://...", track="https://...",
 --                        shop="https://...", enabled=true, yaw=0}  (yaw: 0, 90, 180 ou 270)
 -- =====================================================================
-local MAT_BASE_URL = "https://raw.githubusercontent.com/llltrylll/ttd/teste-1/Assets/"
+local MAT_BASE_URL = "https://raw.githubusercontent.com/llltrylll/TTD/teste-1/Assets/"
 local MAT_FILES = {
   hand="TBDb_Tapete_Mao_v0.5.12.png", base="TBDb_Tapete_Base_v0.5.12.png",
   track="TBDb_Tapete_Trilha_v0.5.12.png", shop="TBDb_Tapete_Loja_v0.5.12.png",
@@ -2867,6 +2867,8 @@ local function mat_url(kind)
     if mat_url_ok(explicit) then return explicit end
     return nil
   end
+  local auto = TBDB_G.auto_assets and TBDB_G.auto_assets[kind]
+  if type(auto) == "string" and auto ~= "" then return auto end
   return MAT_BASE_URL .. MAT_FILES[kind]
 end
 
@@ -3907,10 +3909,10 @@ local function run_ui_action(pid,id,player)
     TBDB_G.card_assets.face=tostring(TBDB_G.card_assets.face or "")
     TBDB_G.card_assets.back=tostring(TBDB_G.card_assets.back or "")
     if not valid_asset_url(TBDB_G.card_assets.face) then
-      return nil,"Falta a URL da folha de faces. Importe TBDb_CardFaces_10x10.png e cole a URL no campo correspondente."
+      return nil,"Falta a folha de faces. Envie TBDb_CardFaces_10x10.png para a pasta Assets/ do repositório (carrega sozinho ao reabrir o jogo) ou cole a URL no campo."
     end
     if not valid_asset_url(TBDB_G.card_assets.back) then
-      return nil,"Falta a URL do verso. Importe TBDb_CardBack.png e cole a URL no campo correspondente."
+      return nil,"Falta o verso. Envie TBDb_CardBack.png para a pasta Assets/ do repositório (carrega sozinho ao reabrir o jogo) ou cole a URL no campo."
     end
     local active_game=TBDB_G.setup and #(TBDB_G.ordem or {})>0 and next(TBDB_G.players or {})~=nil
     if active_game then
@@ -4258,7 +4260,101 @@ local function tbdb_prepare_state(state)
   state.card_assets.face = tostring(state.card_assets.face or "")
   state.card_assets.back = tostring(state.card_assets.back or "")
   state.mat_assets = type(state.mat_assets) == "table" and state.mat_assets or {}
+  state.auto_assets = type(state.auto_assets) == "table" and state.auto_assets or {}
   return state
+end
+
+-- ======================================================================
+-- ASSETS AUTOMÁTICOS (v0.5.12)
+-- Ao carregar, o script lista a pasta Assets/ do repositório (API pública do GitHub) e
+-- aplica sozinho: tapetes (Mao, Base, Trilha, Loja), folha de faces e verso das cartas.
+-- Nenhuma URL precisa ser colada. Para trocar uma imagem, basta enviar o arquivo novo para
+-- a pasta Assets/ da branch: a URL leva ?v=<sha do arquivo>, então o TTS baixa a versão nova.
+-- Nomes reconhecidos (qualquer versão no nome): CardFaces, CardBack, Tapete_Mao, Tapete_Base,
+-- Tapete_Trilha, Tapete_Loja. Se o GitHub não responder, valem os endereços padrão dos
+-- tapetes e os campos manuais de URL das cartas.
+-- ======================================================================
+local ASSET_REPO = {owner="llltrylll", repo="TTD", branch="teste-1", dir="Assets"}
+local ASSET_ROLES = {
+  {role="face",  pattern="cardfaces"},
+  {role="back",  pattern="cardback"},
+  {role="hand",  pattern="tapete_mao"},
+  {role="base",  pattern="tapete_base"},
+  {role="track", pattern="tapete_trilha"},
+  {role="shop",  pattern="tapete_loja"},
+}
+
+-- listing: lista de {name,type,download_url,sha} como devolve a API do GitHub.
+function TBDB.auto_assets_from_listing(listing)
+  local best, found = {}, {}
+  for _,item in ipairs(type(listing)=="table" and listing or {}) do
+    local name = string.lower(tostring(item.name or ""))
+    local url = tostring(item.download_url or "")
+    if item.type=="file" and url~="" and (string.match(name,"%.png$") or string.match(name,"%.jpe?g$")) then
+      for _,r in ipairs(ASSET_ROLES) do
+        if string.find(name,r.pattern,1,true) and (not best[r.role] or name>best[r.role]) then
+          best[r.role]=name
+          local v=tostring(item.sha or ""); v=string.sub(v,1,8)
+          found[r.role]=(v~="") and (url.."?v="..v) or url
+        end
+      end
+    end
+  end
+  return found
+end
+
+-- Aplica o resultado. Devolve true se algo mudou e as peças visuais precisam ser refeitas.
+function TBDB.auto_assets_apply(found)
+  TBDB_G.auto_assets = type(TBDB_G.auto_assets)=="table" and TBDB_G.auto_assets or {}
+  TBDB_G.card_assets = TBDB_G.card_assets or {face="",back=""}
+  local changed=false
+  for _,role in ipairs({"hand","base","track","shop"}) do
+    if found[role] and TBDB_G.auto_assets[role]~=found[role] then TBDB_G.auto_assets[role]=found[role]; changed=true end
+  end
+  for _,role in ipairs({"face","back"}) do
+    local current=tostring(TBDB_G.card_assets[role] or "")
+    local previous=tostring(TBDB_G.auto_assets[role] or "")
+    -- só substitui o que está vazio ou o que foi preenchido por este mesmo mecanismo
+    if found[role] and (current=="" or current==previous) and current~=found[role] then
+      TBDB_G.card_assets[role]=found[role]; changed=true
+    end
+    if found[role] then TBDB_G.auto_assets[role]=found[role] end
+  end
+  return changed
+end
+
+function TBDB_AutoAssets()
+  if not (WebRequest and WebRequest.get) then return end
+  local url=string.format("https://api.github.com/repos/%s/%s/contents/%s?ref=%s",
+    ASSET_REPO.owner,ASSET_REPO.repo,ASSET_REPO.dir,ASSET_REPO.branch)
+  WebRequest.get(url,function(req)
+    local ok,listing=false,nil
+    if req and not req.is_error and type(req.text)=="string" then ok,listing=pcall(function() return JSON.decode(req.text) end) end
+    if not ok or type(listing)~="table" then
+      printToAll("TBDb: não consegui listar os assets no GitHub; usando os endereços padrão (cartas: cole as URLs na tela inicial).",{1,0.75,0.3})
+      return
+    end
+    local found=TBDB.auto_assets_from_listing(listing)
+    local n=0; for _ in pairs(found) do n=n+1 end
+    local changed=TBDB.auto_assets_apply(found)
+    local assets=TBDB_G.card_assets or {}
+    pcall(function() UI.setValue("tbdb_face_url",assets.face or "") end)
+    pcall(function() UI.setValue("tbdb_back_url",assets.back or "") end)
+    local missing={}
+    if not found.face then missing[#missing+1]="TBDb_CardFaces_10x10.png" end
+    if not found.back then missing[#missing+1]="TBDb_CardBack.png" end
+    if #missing>0 then
+      printToAll("TBDb: assets automáticos: "..n.." arquivo(s). Faltam em Assets/: "..table.concat(missing,", ").." (ou cole as URLs na tela inicial).",{1,0.75,0.3})
+    else
+      printToAll("TBDb: assets automáticos aplicados ("..n.." arquivos do GitHub). Nenhuma URL manual necessária.",{0.55,1,0.65})
+      pcall(function() UI.setValue("tbdb_setup_status","Assets carregados automaticamente. Escolha o mapa e inicie.") end)
+    end
+    local active_game=TBDB_G.setup and #(TBDB_G.ordem or {})>0 and next(TBDB_G.players or {})~=nil
+    if changed and active_game then
+      destroy_visuals()
+      TBDB_UI_Refresh()
+    end
+  end)
 end
 
 function onLoad(saved_data)
@@ -4280,6 +4376,7 @@ function onLoad(saved_data)
   else
     printToAll("TBDb v" .. TBDB.VERSAO .. " carregado. Painel de configuração inicializado.", {0.55, 1, 0.65})
   end
+  pcall(TBDB_AutoAssets)
 end
 
 function onSave()
