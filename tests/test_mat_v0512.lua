@@ -23,7 +23,7 @@ local function seat(color,x,z,yaw)
   return {admin=true,color=color,getHandTransform=transform({x=x,y=0,z=z},{x=0,y=yaw,z=0},{x=rx,y=0,z=rz},{x=fx,y=0,z=fz})}
 end
 Player={
-  White=seat('White',0,-10,0), Brown=seat('Brown',0,10,180), Red=seat('Red',-10,0,90), Blue=seat('Blue',10,0,270),
+  White=seat('White',0,-16,0), Brown=seat('Brown',0,16,180), Red=seat('Red',-16,0,90), Blue=seat('Blue',16,0,270),
 }
 UI={
   setXml=function(xml) UI.xml=xml end,
@@ -171,8 +171,10 @@ for _,pid in ipairs(SEATS) do
   assert(mats[pid].hand.scale.x~=MAT_W,'calibration must have corrected the nominal scale (mock base is 2.4)')
   -- folga visível entre peças consecutivas (a mesa aparece entre elas) e nada de sobreposição
   local th,tb,tt=fixture.tiles.hand,fixture.tiles.base,fixture.tiles.track
-  assert(tb.z1-th.z2>=0.08 and tt.z1-tb.z2>=0.08,pid..' tiles must be separated by a visible gap')
-  assert(th.z1==L.mat_z_min and tt.z2==L.mat_z_max,'tiles span exactly the old single-mat footprint')
+  assert(tb.z1-th.z2>=0.08,pid..' hand and base tiles must be separated by a visible gap')
+  assert(th.z1==L.mat_z_min and tb.z2==L.mat_z_max,'hand+base tiles span the board footprint')
+  assert(tt.x1-tb.x2>=0.4,pid..' track tile is a separate piece beside the board (gap '..(tt.x1-tb.x2)..')')
+  assert(tb.x1==-3.8 and tb.x2==3.8 and th.x1==tb.x1,pid..' board is centred on the seat axis')
 end
 assert(count_memo_prefix('PLAYERMAT')==12,'3 tiles x 4 seats')
 
@@ -190,7 +192,7 @@ assert(center_mat and center_mat.tag=='Custom_Tile','shop mat missing')
 assert(#center_mat.buttons==0 and center_mat.locked and center_mat.interactable==false)
 assert(center_mat.card_data.CustomImage.ImageURL==base_url..'TBDb_Tapete_Loja_v0.5.12.png','shop mat URL')
 local cb=center_mat.getBoundsNormalized().size
-approx(cb.x,3.90,0.005,'shop mat width'); approx(cb.z,3.90,0.005,'shop mat depth')
+approx(cb.x,7.80,0.005,'shop mat width'); approx(cb.z,5.60,0.005,'shop mat depth')
 approx(center_mat.getPosition().x,0,0.001,'shop x'); approx(center_mat.getPosition().z,0,0.001,'shop z')
 local all_tiles={}
 for _,a in ipairs(SEATS) do for _,t in ipairs(TILES) do all_tiles[#all_tiles+1]={name=a..'/'..t.id,r=world_rect(mats[a][t.id])} end end
@@ -236,7 +238,7 @@ for _,pid in ipairs(SEATS) do
   for _,o in ipairs(registry) do
     if string.sub(o.memo or '',1,#('CARD|'..pid..'|'))=='CARD|'..pid..'|' then
       local lx,lz=to_local(pid,o.getPosition().x,o.getPosition().z)
-      if math.abs(lx-5.75)<4 and lz<4 and lz>1.5 then
+      if math.abs(lx)<4 and lz<4 and lz>1.5 then
         local hr=local_rect(pid,o)
         assert(hr.cx-hr.w/2>=hand.x1-0.04 and hr.cx+hr.w/2<=hand.x2+0.04 and hr.cz-hr.d/2>=hand.z1-0.04 and hr.cz+hr.d/2<=hand.z2+0.04,
           pid..' hand card extends outside the hand frame')
@@ -265,7 +267,7 @@ for _,o in ipairs(registry) do
   end
 end
 local n=0; for _ in pairs(matched) do n=n+1 end
-assert(n==11,'11 central offers aligned with 11 frames (5 towers, 3 maps, 3 terrains), got '..n)
+assert(n==12,'12 central offers aligned with 12 frames (6 towers, 3 maps, 3 terrains), got '..n)
 
 -- 5) Nenhum botão falso: o tapete não desenha caixas de ação nem números de casas.
 for _,list in ipairs({fixture.player,fixture.shop}) do
@@ -273,7 +275,7 @@ for _,list in ipairs({fixture.player,fixture.shop}) do
     assert(it.kind~='action' and it.kind~='field' and it.kind~='track','duplicated native control drawn: '..it.id)
   end
 end
-assert(#by_memo('FIELDBOARD|White').buttons==31 and #by_memo('TRACKBOARD|White').buttons==21,'native field/track buttons untouched')
+assert(#by_memo('FIELDBOARD|White').buttons==31 and #by_memo('TRACKBOARD|White').buttons==37,'native field (30+title) and PDF track (36+title) buttons')
 
 -- 6) Orientação: o yaw do tapete reproduz os eixos locais (x=direita, z=frente) usados por local_to_world.
 for _,pid in ipairs(SEATS) do
@@ -294,7 +296,7 @@ TBDB_UI_Refresh()
 for pid,yaw in pairs(want_yaw) do
   local o=by_memo('PLAYERMAT|'..pid)
   approx(o.getRotation().y,(yaw+180)%360,0.001,pid..' mat yaw offset')
-  local r=local_rect(pid,o); approx(r.cx,5.75,0.005,pid..' x after yaw'); approx(r.w,MAT_W,0.005,pid..' width after yaw')
+  local r=local_rect(pid,o); approx(r.cx,0,0.005,pid..' x after yaw'); approx(r.w,MAT_W,0.005,pid..' width after yaw')
   approx(r.d,fixture.tiles.base.z2-fixture.tiles.base.z1,0.005,pid..' depth after yaw')
 end
 TBDB_G.mat_assets.yaw=0
@@ -358,7 +360,7 @@ if dump_path and dump_path~='' then
   end
   for _,o in ipairs(registry) do
     local m=o.memo or ''
-    if string.match(m,'^MARKET|') or string.match(m,'^MAPSHOP|') or string.match(m,'^TERRAINSHOP|') or string.match(m,'^SHARED|CENTRAL_[A-Z]+_MARKET') then
+    if string.match(m,'^MARKET|') or string.match(m,'^MAPSHOP|') or string.match(m,'^TERRAINSHOP|') or string.match(m,'^SHARED|CENTRAL_[A-Z]+_MARKET') or m=='SHARED|SHOP_BURN' then
       local sc=o.getScale(); local w,d=sc.x,sc.z
       if o.tag=='Card' then w,d=2.5*sc.x,3.5*sc.z end
       add('world',m,o.getPosition().x,o.getPosition().z,w,d,o.tag)
@@ -367,4 +369,4 @@ if dump_path and dump_path~='' then
   local f=assert(io.open(dump_path,'w')); f:write('['..table.concat(out,',\n')..']'); f:close()
 end
 
-print('MAT v0.5.12 PASS: 3 separate tiles x 4 seats + shop mat, 4 seats x 12 native zones aligned, 11 shop offers aligned, calibration, yaw, fallback, no fake buttons ('..checked..' zone checks)')
+print('MAT v0.5.12 PASS: 3 separate tiles x 4 seats + shop mat, 4 seats x 12 native zones aligned, 12 shop offers aligned, calibration, yaw, fallback, no fake buttons ('..checked..' zone checks)')

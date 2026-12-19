@@ -4,296 +4,584 @@ return {
   ppu=256,
   png={
     hand={1946,532},
-    base={1946,1073},
-    track={1946,325},
-    shop={998,998}
+    base={1946,1134},
+    track={1920,1306},
+    shop={1997,1434}
   },
   tiles={
     hand={
-      x1=1.95,
-      x2=9.55,
+      x1=-3.8,
+      x2=3.8,
       z1=1.8,
       z2=3.88
     },
     base={
-      x1=1.95,
-      x2=9.55,
+      x1=-3.8,
+      x2=3.8,
       z1=3.97,
-      z2=8.16
+      z2=8.4
     },
     track={
-      x1=1.95,
-      x2=9.55,
-      z1=8.25,
-      z2=9.52
+      x1=4.3,
+      x2=11.8,
+      z1=1.8,
+      z2=6.9
     }
   },
   player={
     {
       id="band:01",
       kind="band",
-      x1=1.95,
-      x2=9.55,
+      x1=-3.8,
+      x2=3.8,
       z1=1.92,
       z2=3.12
     },
     {
       id="band:02",
       kind="band",
-      x1=1.95,
-      x2=9.55,
+      x1=-3.8,
+      x2=3.8,
       z1=3.19,
       z2=3.77
     },
     {
       id="band:03",
       kind="band",
-      x1=1.95,
-      x2=9.55,
+      x1=-3.8,
+      x2=3.8,
       z1=4.08,
       z2=4.82
     },
     {
       id="band:04",
       kind="band",
-      x1=1.95,
-      x2=9.55,
+      x1=-3.8,
+      x2=3.8,
       z1=4.86,
       z2=5.84
     },
     {
       id="band:05",
       kind="band",
-      x1=1.95,
-      x2=9.55,
+      x1=-3.8,
+      x2=3.8,
       z1=5.91,
       z2=8.09
     },
     {
-      id="band:06",
-      kind="band",
-      x1=1.95,
-      x2=9.55,
-      z1=8.32,
-      z2=9.52
-    },
-    {
       id="hand",
       kind="hand",
-      x1=2.38,
-      x2=9.12,
+      x1=-3.37,
+      x2=3.37,
       z1=1.92,
       z2=3.12
     },
     {
       id="pile:DECK",
       kind="pile",
-      x1=2.54,
-      x2=3.66,
+      x1=-3.21,
+      x2=-2.09,
       z1=4.08,
       z2=4.82
     },
     {
       id="pile:DISCARD",
       kind="pile",
-      x1=3.94,
-      x2=5.06,
+      x1=-1.81,
+      x2=-0.69,
       z1=4.08,
       z2=4.82
     },
     {
       id="pile:INNOVATION",
       kind="pile",
-      x1=5.34,
-      x2=6.46,
+      x1=-0.41,
+      x2=0.71,
       z1=4.08,
       z2=4.82
     },
     {
       id="pile:INVOCATION",
       kind="pile",
-      x1=6.74,
-      x2=7.86,
+      x1=0.99,
+      x2=2.11,
       z1=4.08,
       z2=4.82
     },
     {
       id="pile:EXTRAS",
       kind="pile",
-      x1=8.14,
-      x2=9.26,
+      x1=2.39,
+      x2=3.51,
       z1=4.08,
       z2=4.82
     },
     {
       id="support_row",
       kind="row",
-      x1=2.4,
-      x2=9.4,
+      x1=-3.35,
+      x2=3.65,
       z1=4.045,
       z2=4.84
     },
     {
       id="mapslot:1",
       kind="mapslot",
-      x1=3.0,
-      x2=3.7,
+      x1=-2.75,
+      x2=-2.05,
       z1=4.86,
       z2=5.84
     },
     {
       id="mapslot:2",
       kind="mapslot",
-      x1=4.3,
-      x2=5.0,
+      x1=-1.45,
+      x2=-0.75,
       z1=4.86,
       z2=5.84
     },
     {
       id="mapinv",
       kind="mapinv",
-      x1=5.52,
-      x2=6.38,
+      x1=-0.23,
+      x2=0.63,
       z1=4.92,
       z2=5.78
     },
     {
       id="terrain",
       kind="terrain",
-      x1=6.9,
-      x2=7.6,
+      x1=1.15,
+      x2=1.85,
       z1=4.86,
       z2=5.84
     },
     {
       id="terraininv",
       kind="terraininv",
-      x1=8.12,
-      x2=8.98,
+      x1=2.37,
+      x2=3.23,
       z1=4.92,
       z2=5.78
     },
     {
       id="fieldboard",
       kind="board",
-      x1=2.3,
-      x2=9.2,
+      x1=-3.45,
+      x2=3.45,
       z1=5.91,
       z2=8.09
     },
     {
       id="trackboard",
       kind="board",
-      x1=2.3,
-      x2=9.2,
-      z1=8.32,
-      z2=9.52
+      x1=4.575,
+      x2=11.525,
+      z1=2.05,
+      z2=6.65
     },
     {
-      id="track_turn",
-      kind="turn",
-      x1=9.2,
-      x2=9.55,
-      z1=8.62,
-      z2=9.22
+      id="trackcell:1",
+      kind="trackcell",
+      x1=4.64,
+      x2=5.26,
+      z1=2.725,
+      z2=3.375
+    },
+    {
+      id="trackcell:2",
+      kind="trackcell",
+      x1=5.26,
+      x2=5.88,
+      z1=2.725,
+      z2=3.375
+    },
+    {
+      id="trackcell:3",
+      kind="trackcell",
+      x1=5.88,
+      x2=6.5,
+      z1=2.725,
+      z2=3.375
+    },
+    {
+      id="trackcell:4",
+      kind="trackcell",
+      x1=6.5,
+      x2=7.12,
+      z1=2.725,
+      z2=3.375
+    },
+    {
+      id="trackcell:5",
+      kind="trackcell",
+      x1=6.5,
+      x2=7.12,
+      z1=3.375,
+      z2=4.025
+    },
+    {
+      id="trackcell:6",
+      kind="trackcell",
+      x1=7.12,
+      x2=7.74,
+      z1=3.375,
+      z2=4.025
+    },
+    {
+      id="trackcell:7",
+      kind="trackcell",
+      x1=7.74,
+      x2=8.36,
+      z1=3.375,
+      z2=4.025
+    },
+    {
+      id="trackcell:8",
+      kind="trackcell",
+      x1=7.74,
+      x2=8.36,
+      z1=2.725,
+      z2=3.375
+    },
+    {
+      id="trackcell:9",
+      kind="trackcell",
+      x1=7.74,
+      x2=8.36,
+      z1=2.075,
+      z2=2.725
+    },
+    {
+      id="trackcell:10",
+      kind="trackcell",
+      x1=8.36,
+      x2=8.98,
+      z1=2.075,
+      z2=2.725
+    },
+    {
+      id="trackcell:11",
+      kind="trackcell",
+      x1=8.98,
+      x2=9.6,
+      z1=2.075,
+      z2=2.725
+    },
+    {
+      id="trackcell:12",
+      kind="trackcell",
+      x1=8.98,
+      x2=9.6,
+      z1=2.725,
+      z2=3.375
+    },
+    {
+      id="trackcell:13",
+      kind="trackcell",
+      x1=9.6,
+      x2=10.22,
+      z1=2.725,
+      z2=3.375
+    },
+    {
+      id="trackcell:14",
+      kind="trackcell",
+      x1=10.22,
+      x2=10.84,
+      z1=2.725,
+      z2=3.375
+    },
+    {
+      id="trackcell:15",
+      kind="trackcell",
+      x1=10.22,
+      x2=10.84,
+      z1=3.375,
+      z2=4.025
+    },
+    {
+      id="trackcell:16",
+      kind="trackcell",
+      x1=10.22,
+      x2=10.84,
+      z1=4.025,
+      z2=4.675
+    },
+    {
+      id="trackcell:17",
+      kind="trackcell",
+      x1=10.84,
+      x2=11.46,
+      z1=4.025,
+      z2=4.675
+    },
+    {
+      id="trackcell:18",
+      kind="trackcell",
+      x1=10.84,
+      x2=11.46,
+      z1=4.675,
+      z2=5.325
+    },
+    {
+      id="trackcell:19",
+      kind="trackcell",
+      x1=10.84,
+      x2=11.46,
+      z1=5.325,
+      z2=5.975
+    },
+    {
+      id="trackcell:20",
+      kind="trackcell",
+      x1=10.22,
+      x2=10.84,
+      z1=5.325,
+      z2=5.975
+    },
+    {
+      id="trackcell:21",
+      kind="trackcell",
+      x1=9.6,
+      x2=10.22,
+      z1=5.325,
+      z2=5.975
+    },
+    {
+      id="trackcell:22",
+      kind="trackcell",
+      x1=8.98,
+      x2=9.6,
+      z1=5.325,
+      z2=5.975
+    },
+    {
+      id="trackcell:23",
+      kind="trackcell",
+      x1=8.98,
+      x2=9.6,
+      z1=5.975,
+      z2=6.625
+    },
+    {
+      id="trackcell:24",
+      kind="trackcell",
+      x1=8.36,
+      x2=8.98,
+      z1=5.975,
+      z2=6.625
+    },
+    {
+      id="trackcell:25",
+      kind="trackcell",
+      x1=7.74,
+      x2=8.36,
+      z1=5.975,
+      z2=6.625
+    },
+    {
+      id="trackcell:26",
+      kind="trackcell",
+      x1=7.74,
+      x2=8.36,
+      z1=5.325,
+      z2=5.975
+    },
+    {
+      id="trackcell:27",
+      kind="trackcell",
+      x1=7.74,
+      x2=8.36,
+      z1=4.675,
+      z2=5.325
+    },
+    {
+      id="trackcell:28",
+      kind="trackcell",
+      x1=7.12,
+      x2=7.74,
+      z1=4.675,
+      z2=5.325
+    },
+    {
+      id="trackcell:29",
+      kind="trackcell",
+      x1=6.5,
+      x2=7.12,
+      z1=4.675,
+      z2=5.325
+    },
+    {
+      id="trackcell:30",
+      kind="trackcell",
+      x1=6.5,
+      x2=7.12,
+      z1=5.325,
+      z2=5.975
+    },
+    {
+      id="trackcell:31",
+      kind="trackcell",
+      x1=6.5,
+      x2=7.12,
+      z1=5.975,
+      z2=6.625
+    },
+    {
+      id="trackcell:32",
+      kind="trackcell",
+      x1=5.88,
+      x2=6.5,
+      z1=5.975,
+      z2=6.625
+    },
+    {
+      id="trackcell:33",
+      kind="trackcell",
+      x1=5.26,
+      x2=5.88,
+      z1=5.975,
+      z2=6.625
+    },
+    {
+      id="trackcell:34",
+      kind="trackcell",
+      x1=5.26,
+      x2=5.88,
+      z1=5.325,
+      z2=5.975
+    },
+    {
+      id="trackcell:35",
+      kind="trackcell",
+      x1=5.26,
+      x2=5.88,
+      z1=4.675,
+      z2=5.325
+    },
+    {
+      id="trackcell:36",
+      kind="trackcell",
+      x1=4.64,
+      x2=5.26,
+      z1=4.675,
+      z2=5.325
     }
   },
   shop={
     {
       id="mat",
       kind="mat",
-      x1=-1.95,
-      x2=1.95,
-      z1=-1.95,
-      z2=1.95
+      x1=-3.9,
+      x2=3.9,
+      z1=-2.8,
+      z2=2.8
     },
     {
       id="tower:1",
       kind="tower",
-      x1=-1.95,
-      x2=-1.25,
-      z1=-1.66,
-      z2=-0.7
+      x1=-3.26,
+      x2=-2.34,
+      z1=-2.25,
+      z2=-0.99
     },
     {
       id="tower:2",
       kind="tower",
-      x1=-1.15,
-      x2=-0.45,
-      z1=-1.66,
-      z2=-0.7
+      x1=-2.14,
+      x2=-1.22,
+      z1=-2.25,
+      z2=-0.99
     },
     {
       id="tower:3",
       kind="tower",
-      x1=-0.35,
-      x2=0.35,
-      z1=-1.66,
-      z2=-0.7
+      x1=-1.02,
+      x2=-0.1,
+      z1=-2.25,
+      z2=-0.99
     },
     {
       id="tower:4",
       kind="tower",
-      x1=0.45,
-      x2=1.15,
-      z1=-1.66,
-      z2=-0.7
+      x1=0.1,
+      x2=1.02,
+      z1=-2.25,
+      z2=-0.99
     },
     {
       id="tower:5",
       kind="tower",
-      x1=1.25,
-      x2=1.95,
-      z1=-1.66,
-      z2=-0.7
+      x1=1.22,
+      x2=2.14,
+      z1=-2.25,
+      z2=-0.99
+    },
+    {
+      id="tower:6",
+      kind="tower",
+      x1=2.34,
+      x2=3.26,
+      z1=-2.25,
+      z2=-0.99
     },
     {
       id="map:1",
       kind="map",
-      x1=-1.47,
-      x2=-0.93,
-      z1=-0.4,
-      z2=0.36
+      x1=-3.26,
+      x2=-2.34,
+      z1=-0.18,
+      z2=1.08
     },
     {
       id="map:2",
       kind="map",
-      x1=-0.27,
-      x2=0.27,
-      z1=-0.4,
-      z2=0.36
+      x1=-2.14,
+      x2=-1.22,
+      z1=-0.18,
+      z2=1.08
     },
     {
       id="map:3",
       kind="map",
-      x1=0.93,
-      x2=1.47,
-      z1=-0.4,
-      z2=0.36
+      x1=-1.02,
+      x2=-0.1,
+      z1=-0.18,
+      z2=1.08
     },
     {
       id="terrain:1",
       kind="terrain",
-      x1=-1.47,
-      x2=-0.93,
-      z1=0.6,
-      z2=1.36
+      x1=0.1,
+      x2=1.02,
+      z1=-0.18,
+      z2=1.08
     },
     {
       id="terrain:2",
       kind="terrain",
-      x1=-0.27,
-      x2=0.27,
-      z1=0.6,
-      z2=1.36
+      x1=1.22,
+      x2=2.14,
+      z1=-0.18,
+      z2=1.08
     },
     {
       id="terrain:3",
       kind="terrain",
-      x1=0.93,
-      x2=1.47,
-      z1=0.6,
-      z2=1.36
+      x1=2.34,
+      x2=3.26,
+      z1=-0.18,
+      z2=1.08
+    },
+    {
+      id="burn",
+      kind="burn",
+      x1=-3.35,
+      x2=3.35,
+      z1=1.555,
+      z2=2.505
     }
   }
 }

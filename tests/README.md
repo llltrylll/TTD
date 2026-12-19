@@ -9,10 +9,11 @@ texlua Tests/test_tts_mock_v0511.lua Global.lua
 python Tests/validate_ui_xml_v0511.py Global.lua
 python Tests/validate_ascii_icons_v0511.py Global.lua
 texlua Tests/test_mat_v0512.lua Global.lua
+texlua Tests/test_loja_trilha_v0512.lua Global.lua
 ```
 
 `test_mat_v0512.lua` confere posição, tamanho e orientação dos tapetes contra os objetos nativos nos quatro assentos. Para gerar a prévia: `TBDB_DUMP=/tmp/dump.json texlua Tests/test_mat_v0512.lua Global.lua && python3 tools/gerar_previa.py /tmp/dump.json`.
 
-O mock cobre quatro assentos, arraste para Campo e Cemitério, lojas, terrenos, mapas, 30 espaços de Campo, 20 casas de Trilha e presença dos pictogramas ASCII nos marcadores físicos e na barra de ações.
+O mock cobre quatro assentos, arraste para Campo e Cemitério, lojas, terrenos, mapas, 30 espaços de Campo, 36 casas de Trilha (PDF), loja de 6 torres com zona de queima e presença dos pictogramas ASCII nos marcadores físicos e na barra de ações.
 
 O teste de iconografia verifica os 18 desenhos e garante que a tabela contém somente ASCII imprimível. Os testes não substituem sessão no cliente real do TTS.

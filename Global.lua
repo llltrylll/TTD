@@ -8,6 +8,9 @@ TBDB = {}
 do
 local M = TBDB
 M.VERSAO = "0.5.12"
+-- Regras do PDF: loja do meio com 6 torres; trilha de 36 casas (p.4).
+M.MARKET_SIZE = 6
+M.TRAIL_LEN_PDF = 36
 
 -- sorteio (os testes trocam esta função por uma fixa)
 M.rng = function(n) return math.random(n) end
@@ -310,7 +313,7 @@ function M.new_game(opts)
   opts = opts or {}
   return {
     versao = M.VERSAO,
-    trail_len = opts.trail_len or 20,
+    trail_len = opts.trail_len or M.TRAIL_LEN_PDF,
     players = {}, ordem = {}, mods = {}, saida = {}, uid = 0,
     market = {}, map_shop = {}, terrain_shop = {}, setup = false, modo = "padrao",
     dificuldade = "medio", mapa_inicial = "Mythical Shore",
@@ -1217,7 +1220,7 @@ function M.roll_market(G, count)
   local pool = market_candidates(G, 20)
   shuffle(pool)
   local market = {}
-  for i = 1, math.min(count or 5, #pool) do
+  for i = 1, math.min(count or M.MARKET_SIZE, #pool) do
     local card = M.make_card_instance(G, pool[i])
     if card then market[#market + 1] = card end
   end
@@ -1241,7 +1244,7 @@ function M.setup_normal(G, player_colors, map_name, difficulty, discount_name)
   if not M.WAVES[difficulty] then return nil, "dificuldade inválida: " .. tostring(difficulty) end
 
   G.players, G.ordem, G.mods, G.saida = {}, {}, {}, {}
-  G.market = M.roll_market(G, 5)
+  G.market = M.roll_market(G, M.MARKET_SIZE)
   G.map_shop = M.roll_map_shop and M.roll_map_shop(G, 3, 20) or {}
   G.terrain_shop = G.terrain_shop or {} -- catálogo configurável pelo administrador; o PDF não define terrenos.
   G.map_shop_catalog_note = "O PDF não contém o catálogo de mapas/preços. Verdun e Shrangi La são registros provisórios herdados do primeiro Global."
@@ -1250,7 +1253,7 @@ function M.setup_normal(G, player_colors, map_name, difficulty, discount_name)
   G.dificuldade = difficulty
   G.mapa_inicial = (#player_colors == 1) and selected_maps[player_colors[1]].nome or "Escolha individual por jogador"
   G.mapas_iniciais = {}
-  G.trail_len = G.trail_len or 20
+  G.trail_len = G.trail_len or M.TRAIL_LEN_PDF
 
   for _, pid in ipairs(player_colors) do
     local map = selected_maps[pid]
@@ -1965,10 +1968,10 @@ local UI_XML = [[
         <Text preferredHeight="92" fontSize="12" color="#E2E8EE">.-----.\n|\   /|\n| \_/ |\n+-----+\nMAPAS: dois espaços equipados. Inventário ao lado; arraste para o espaço 2.</Text>
         <Text preferredHeight="92" fontSize="12" color="#E2E8EE">   /\\   \n  /__\\  \n  |[]|  \n  |__|\nTERRENO: um espaço ativo por jogador. Inventário ao lado; arraste para equipar ou devolver.</Text>
         <Text preferredHeight="108" fontSize="12" color="#E2E8EE">   /\\   \n  /##\\  \n  |##|\n  |__|\nCAMPO: grade fixa de 30 espaços numerados (3×10). Cada torre ocupa um espaço; recursos usados ficam aqui até a finalização.</Text>
-        <Text preferredHeight="82" fontSize="12" color="#E2E8EE">o----&gt;o----&gt;o\n   PATH\nTRILHA: 20 casas numeradas em serpentina. Arraste apenas torres com HP que devam ser posicionadas na trilha.</Text>
+        <Text preferredHeight="82" fontSize="12" color="#E2E8EE">o----&gt;o----&gt;o\n   PATH\nTRILHA: 36 casas numeradas no caminho do PDF (entrada na casa 1, seguindo as setas). Arraste apenas torres com HP que devam ser posicionadas na trilha.</Text>
         <Text preferredHeight="32" fontSize="15" fontStyle="Bold" color="#F2D89D">+----------+\n|  ACTION  |\n+----------+  BARRA DE AÇÕES</Text>
         <Text preferredHeight="128" fontSize="12" color="#E2E8EE"> /UP\\  EVOLUIR: torre subindo de nível.\n( $$ )  +1 MOEDA: usar recurso como moeda.\n+----&gt; COMPRAR 1: comprar carta do próprio deck.\n(X_X)  CAVEIRA: usar recurso como caveira.\n/!!!\\  2 DANO: Carta de moeda em Military Base.</Text>
-        <Text preferredHeight="110" fontSize="12" color="#E2E8EE"> .--------.\n | []  [] |\n |________|\n    ||||\nLOJA CENTRAL: cinco torres, três mapas e três terrenos compartilhados. Arraste uma torre para o CAMPO para comprar; para remover uma oferta, arraste-a ao CEMITÉRIO.</Text>
+        <Text preferredHeight="110" fontSize="12" color="#E2E8EE"> .--------.\n | []  [] |\n |________|\n    ||||\nLOJA CENTRAL: seis torres, três mapas e três terrenos compartilhados. Arraste uma torre para o CAMPO para comprar; para queimar uma oferta pagando o custo, arraste-a ao DESCARTE DA LOJA.</Text>
         <Text preferredHeight="72" fontSize="11" color="#AFC0CC">DECK DE INOVAÇÃO, DECK DE INVocAÇÃO e EXTRAS são zonas de referência física. A automação de clonar/invocar ainda não está implementada; elas não alteram o deck principal.</Text>
       </VerticalLayout>
     </VerticalScrollView>
@@ -2043,39 +2046,85 @@ local function table_world(x,z,y)
   return {x=tonumber(x) or 0,y=tonumber(y) or CARD_Y,z=tonumber(z) or 0}
 end
 
+-- Casas da trilha de inimigos, extraídas do PDF (regras.pdf p.4; tools/trilha_pdf.json).
+-- Grade de 7 linhas x 11 colunas; linha 0 = topo (longe do jogador), coluna 0 = esquerda.
+-- Casa 1 = entrada dos inimigos (canto inferior esquerdo); casa 36 = fim (desclassifica).
+local TRAIL_PDF = {
+  {5,0},{5,1},{5,2},{5,3},{4,3},{4,4},{4,5},{5,5},{6,5},{6,6},{6,7},{5,7},
+  {5,8},{5,9},{4,9},{3,9},{3,10},{2,10},{1,10},{1,9},{1,8},{1,7},{0,7},{0,6},
+  {0,5},{1,5},{2,5},{2,4},{2,3},{1,3},{0,3},{0,2},{0,1},{1,1},{2,1},{2,0},
+}
+TBDB.TRAIL_PDF = TRAIL_PDF
+
 local function player_layout(pid)
-  -- Quatro quadrantes simétricos. A área central de +/- 2 unidades fica
-  -- reservada exclusivamente às três lojas compartilhadas.
-  return {
-    board_x=5.75, board_z=5.65,
-    hand_dx=5.75, hand_dz=2.50,
+  -- Layout em CRUZ: cada jogador ocupa o seu lado da mesa e o tabuleiro é
+  -- centrado no eixo do assento (dx=0). O centro da mesa fica para a loja
+  -- compartilhada. A trilha é uma peça separada ao lado direito do tabuleiro.
+  local L = {
+    board_x=0, board_z=5.30,
+    hand_dx=0, hand_dz=2.50,
     hand_step=0.95, hand_scale={0.82,0.10,1.15},
     action_dz=3.48,
-    action_slots={evolve=3.35,coin=4.55,draw=5.75,skull=6.95,military_damage=8.15},
+    action_slots={evolve=-2.40,coin=-1.20,draw=0,skull=1.20,military_damage=2.40},
     action_scale={7.00,0.045,0.58},
     -- Faixa de apoio em cinco zonas separadas e com o mesmo espaçamento.
-    deck_dx=3.10, discard_dx=4.50, innovation_dx=5.90, invocation_dx=7.30, extras_dx=8.70,
+    deck_dx=-2.65, discard_dx=-1.25, innovation_dx=0.15, invocation_dx=1.55, extras_dx=2.95,
     piles_dz=4.45, pile_scale={1.12,0.055,0.74},
     -- Dois mapas oficiais, inventário de mapas e terreno/inventário.
-    map_slot_dx={3.35,4.65}, map_slot_dz=5.35,
-    map_inventory_dx=5.95, map_inventory_dz=5.35,
+    map_slot_dx={-2.40,-1.10}, map_slot_dz=5.35,
+    map_inventory_dx=0.20, map_inventory_dz=5.35,
     map_scale={0.70,0.065,0.98}, inventory_scale={0.30,0.045,0.42},
-    terrain_x=7.25, terrain_slot_dz=5.35, terrain_inventory_dz=5.35,
-    terrain_inventory_x=8.55, terrain_scale={0.70,0.06,0.98},
-    field_dx=5.75, field_rows={6.35,7.00,7.65},
-    field_x_start=2.96, field_x_step=0.62,
+    terrain_x=1.50, terrain_slot_dz=5.35, terrain_inventory_dz=5.35,
+    terrain_inventory_x=2.80, terrain_scale={0.70,0.06,0.98},
+    field_dx=0, field_rows={6.35,7.00,7.65},
+    field_x_start=-2.79, field_x_step=0.62,
     field_scale={0.54,0.06,0.59},
     field_board_scale={6.90,0.045,2.18},
-    track_dx=5.75, track_dz={8.62,9.22},
-    track_cols=10, track_rows=2, track_x_start=2.96, track_x_step=0.62,
-    track_scale={6.90,0.045,1.20},
     enemy_scale={0.45,0.075,0.51},
     track_card_scale={0.44,0.07,0.50},
-    mat_x_min=1.95, mat_x_max=9.55, mat_z_min=1.80, mat_z_max=9.52,
+    mat_x_min=-3.80, mat_x_max=3.80, mat_z_min=1.80, mat_z_max=8.40,
+    -- Trilha do PDF: peça própria ao lado direito do tabuleiro.
+    track_cols=11, track_rows=7, track_x_step=0.62, track_z_step=0.65,
+    track_gap=0.50, track_tile_w=7.50, track_tile_d=5.10,
+    track_scale={6.95,0.045,4.60},
   }
+  L.track_dx=L.mat_x_max+L.track_gap+L.track_tile_w/2
+  L.track_dz=L.mat_z_min+L.track_tile_d/2
+  L.track_x_start=L.track_dx-(L.track_cols-1)*L.track_x_step/2
+  return L
 end
--- Exportado para tools/gerar_tapete.py e para os testes: o tapete é desenhado
--- a partir destes números, nunca de uma cópia manual.
+
+-- Centro (dx,dz locais ao assento) da casa n da trilha, 1..36.
+local function track_cell_xz(L,n)
+  local cell=TRAIL_PDF[math.max(1,math.min(#TRAIL_PDF,tonumber(n) or 1))]
+  local x=L.track_dx+(cell[2]-(L.track_cols-1)/2)*L.track_x_step
+  local z=L.track_dz+((L.track_rows-1)/2-cell[1])*L.track_z_step
+  return x,z
+end
+TBDB.track_cell_xz = track_cell_xz
+-- Direção da seta (frente = longe do jogador) da casa n para a n+1.
+local function track_arrow(n)
+  local a,b=TRAIL_PDF[n],TRAIL_PDF[n+1]
+  if not a or not b then return "X" end
+  if b[2]>a[2] then return ">" elseif b[2]<a[2] then return "<" end
+  if b[1]<a[1] then return "^" end
+  return "v"
+end
+
+-- Loja central (coordenadas do mundo; centro da mesa = 0,0). Seis torres,
+-- três mapas, três terrenos e uma zona de descarte onde se paga para queimar.
+local SHOP = {
+  tower_x_step=1.12, tower_z=-1.62, tower_scale={0.92,0.08,1.26},
+  offer_z=0.45, offer_scale={0.92,0.06,1.26},
+  map_x={-2.80,-1.68,-0.56}, terrain_x={0.56,1.68,2.80},
+  burn_z=2.03, burn_w=6.70, burn_d=0.95,
+  tower_bar_z=-2.42, offer_bar_z=-0.62,
+  mat_w=7.80, mat_d=5.60,
+}
+SHOP.tower_x={}
+for i=1,6 do SHOP.tower_x[i]=(i-3.5)*SHOP.tower_x_step end
+TBDB.SHOP_LAYOUT = SHOP
+
 TBDB.player_layout = player_layout
 
 local function in_rect(x,z,cx,cz,hw,hd)
@@ -2661,38 +2710,33 @@ end
 
 local function add_track_grid_buttons(obj,opts)
   opts=opts or {}
-  local cols=tonumber(opts.track_cols) or 10
-  local rows=tonumber(opts.track_rows) or 2
-  local total=tonumber(opts.track_total) or (cols*rows)
-  local dx_step=tonumber(opts.track_x_step) or 0.62
-  local dz_step=tonumber(opts.track_z_step) or 0.76
+  local total=tonumber(opts.track_total) or #TRAIL_PDF
+  local L=player_layout("White")
   local top_y=0.04
   pcall(function() top_y=(tonumber(obj.getScale().y) or 0.05)*0.5+0.012 end)
-  for row=1,rows do
-    for col=1,cols do
-      local index=(row-1)*cols+col
-      if row%2==0 then index=row*cols-col+1 end -- caminho serpenteado
-      if index<=total then
-        local x=(col-(cols+1)/2)*dx_step
-        local z=(row-(rows+1)/2)*dz_step
-        local label=string.format("%02d",index)
-        pcall(function()
-          obj.createButton({
-            click_function="TBDB_UI_NoOp",function_owner=Global,
-            label=label,position={x,top_y,z},width=195,height=245,font_size=36,
-            color={r=0.20,g=0.16,b=0.12,a=0.90},
-            font_color={r=0.98,g=0.88,b=0.68,a=1},
-            tooltip="Casa "..tostring(index).." da trilha dos inimigos",
-          })
-        end)
-      end
-    end
+  for n=1,math.min(total,#TRAIL_PDF) do
+    local cell=TRAIL_PDF[n]
+    local x=(cell[2]-(L.track_cols-1)/2)*L.track_x_step
+    local z=((L.track_rows-1)/2-cell[1])*L.track_z_step
+    local arrow=(n==total) and "X" or track_arrow(n)
+    local first,last=(n==1),(n==total)
+    pcall(function()
+      obj.createButton({
+        click_function="TBDB_UI_NoOp",function_owner=Global,
+        label=string.format("%02d",n).."\n"..arrow,position={x,top_y,z},width=195,height=215,font_size=30,
+        color=last and {r=0.30,g=0.10,b=0.10,a=0.95} or (first and {r=0.10,g=0.24,b=0.14,a=0.95} or {r=0.20,g=0.16,b=0.12,a=0.90}),
+        font_color={r=0.98,g=0.88,b=0.68,a=1},
+        tooltip=first and "Casa 1: ENTRADA dos inimigos" or (last and "Casa "..n..": FIM da trilha (um inimigo aqui desclassifica o jogador)" or "Casa "..n.." da trilha dos inimigos"),
+      })
+    end)
   end
+  -- Título na área vazia da grade (linha 3, colunas 0..8).
   pcall(function()
     obj.createButton({click_function="TBDB_UI_NoOp",function_owner=Global,
-      label=ascii_art("track").."\nTRILHA DE INIMIGOS  |  20 CASAS",position={0,top_y,-0.87},width=1450,height=155,
+      label=ascii_art("track").."\nTRILHA DE INIMIGOS  |  "..tostring(total).." CASAS",
+      position={(3.5-(L.track_cols-1)/2)*L.track_x_step,top_y,0},width=1900,height=310,
       font_size=18,color={r=0.10,g=0.12,b=0.15,a=0.97},
-      font_color={r=0.98,g=0.95,b=0.88,a=1},tooltip="Arraste torres com HP para uma casa numerada"})
+      font_color={r=0.98,g=0.95,b=0.88,a=1},tooltip="Caminho dos inimigos como no PDF: entram na casa 1 e seguem as setas até a casa final"})
   end)
 end
 
@@ -2823,7 +2867,6 @@ local MAT_FILES = {
 }
 local MAT_TILE_GAP = 0.09 -- folga visível entre as peças de um mesmo assento
 local MAT_TAG = "tbdb_mat_tile"
-local MAT_SHOP_SIZE = 3.90
 local MAT_THICKNESS = 0.035
 local MAT_Y = 0.84 -- centro do bloco liso antigo; face superior em 0.8575
 
@@ -3015,17 +3058,18 @@ end
 
 -- Peças do assento, em coordenadas locais (z à frente). Os cortes ficam no meio
 -- das folgas reais entre as faixas: nenhuma peça cobre o bloco de outra faixa.
+-- A trilha é uma peça independente, ao lado direito do tabuleiro.
 local function mat_tile_spans(L)
   local act_hi=L.action_dz+L.action_scale[3]/2
   local pile_lo=L.piles_dz-L.pile_scale[3]/2
-  local field_hi=L.field_rows[2]+L.field_board_scale[3]/2
-  local track_lo=(L.track_dz[1]+L.track_dz[2])/2-L.track_scale[3]/2
-  local cut1,cut2=(act_hi+pile_lo)/2,(field_hi+track_lo)/2
+  local cut1=(act_hi+pile_lo)/2
   local half=MAT_TILE_GAP/2
   return {
-    {id="hand", key="PLAYERMAT_HAND|", name="TAPETE MÃO ", z1=L.mat_z_min, z2=cut1-half},
-    {id="base", key="PLAYERMAT|",      name="TAPETE BASE ", z1=cut1+half,  z2=cut2-half},
-    {id="track",key="PLAYERMAT_TRACK|",name="TAPETE TRILHA ",z1=cut2+half, z2=L.mat_z_max},
+    {id="hand", key="PLAYERMAT_HAND|", name="TAPETE MÃO ", x1=L.mat_x_min, x2=L.mat_x_max, z1=L.mat_z_min, z2=cut1-half},
+    {id="base", key="PLAYERMAT|",      name="TAPETE BASE ", x1=L.mat_x_min, x2=L.mat_x_max, z1=cut1+half,  z2=L.mat_z_max},
+    {id="track",key="PLAYERMAT_TRACK|",name="TAPETE TRILHA ",
+      x1=L.track_dx-L.track_tile_w/2, x2=L.track_dx+L.track_tile_w/2,
+      z1=L.track_dz-L.track_tile_d/2, z2=L.track_dz+L.track_tile_d/2},
   }
 end
 TBDB.mat_tile_spans = mat_tile_spans
@@ -3041,7 +3085,7 @@ local function marker_set(found,used,pid,P)
       local key=tile.key..pid
       if url then
         ensure_mat(found,used,key,tile.name..pid,url,
-          local_to_world(pid,L.board_x,(tile.z1+tile.z2)*0.5,MAT_Y),mat_w,tile.z2-tile.z1,rotation)
+          local_to_world(pid,(tile.x1+tile.x2)*0.5,(tile.z1+tile.z2)*0.5,MAT_Y),tile.x2-tile.x1,tile.z2-tile.z1,rotation)
       else
         mat_drop_tile(found,key)
       end
@@ -3116,23 +3160,21 @@ end
 
 local function add_player_track(found,used,pid,P)
   local L=player_layout(pid)
-  local cols=L.track_cols
-  local total=math.min(TBDB_G.trail_len or 20,20)
+  local total=math.max(1,math.min(#TRAIL_PDF,tonumber(TBDB_G.trail_len) or TBDB.TRAIL_LEN_PDF))
   ensure_block(found,used,"TRACKBOARD|"..pid,"TRILHA DOS INIMIGOS DE "..pid,
-    "20 casas em serpentina. Arraste torres com HP para as casas numeradas.",
-    {r=0.23,g=0.19,b=0.14},local_to_world(pid,L.track_dx,(L.track_dz[1]+L.track_dz[#L.track_dz])*0.5,1.00),
+    tostring(total).." casas no caminho do PDF. Arraste torres com HP para as casas numeradas.",
+    {r=0.23,g=0.19,b=0.14},local_to_world(pid,L.track_dx,L.track_dz,1.00),
     L.track_scale,seat_rotation(pid),
-    {locked=true,interactable=false,track_grid=true,track_cols=cols,track_rows=L.track_rows,
-     track_total=total,track_x_step=L.track_x_step,track_z_step=L.track_dz[2]-L.track_dz[1],track_title_offset=-0.87})
-  for i,e in ipairs(P.trilha or {}) do
-    local row=math.floor((i-1)/cols)
-    local col=(i-1)%cols+1
-    if row%2==1 then col=cols-col+1 end
-    local x=L.track_x_start+(col-1)*L.track_x_step
-    local z=L.track_dz[row+1] or L.track_dz[#L.track_dz]
+    {locked=true,interactable=false,track_grid=true,track_total=total})
+  local per_cell={}
+  for _,e in ipairs(P.trilha or {}) do
+    local house=math.max(1,math.min(total,tonumber(e.pos) or 1))
+    per_cell[house]=(per_cell[house] or 0)+1
+    local x,z=track_cell_xz(L,house)
+    z=z+(per_cell[house]-1)*0.06
     local key="ENEMY|"..pid.."|"..tostring(e.uid)
     local status="HP "..tostring(e.hp or 0).."/"..tostring(e.hp_max or e.hp or 0)
-      .." | ARM "..tostring(e.armadura or 0).." | FILA "..tostring(i)
+      .." | ARM "..tostring(e.armadura or 0).." | CASA "..tostring(house)
     local selected=(P.target_uid==e.uid)
     ensure_block(found,used,key,e.nome,"INIMIGO | "..e.nome.."\n"..status,
       {r=1,g=1,b=1},local_to_world(pid,x,z,1.26),L.enemy_scale,seat_rotation(pid),
@@ -3141,12 +3183,9 @@ local function add_player_track(found,used,pid,P)
   end
   for i,t in ipairs(P.trilha_torres or {}) do
     local uid=(t._card_instance and t._card_instance.uid) or t.source_uid or t.uid or i
-    local house=math.max(1,math.min(20,tonumber(t.pos) or i))
-    local row=math.floor((house-1)/cols)
-    local col=(house-1)%cols+1
-    if row%2==1 then col=cols-col+1 end
-    local x=L.track_x_start+(col-1)*L.track_x_step+0.18
-    local z=(L.track_dz[row+1] or L.track_dz[1])-0.16
+    local house=math.max(1,math.min(total,tonumber(t.pos) or i))
+    local cx,cz=track_cell_xz(L,house)
+    local x,z=cx+0.18,cz-0.16
     local label="DEFESA | "..tostring(t.nome).." | HP "..tostring(t.hp).."/"..tostring(t.hp_max)
     ensure_block(found,used,"TRAILTOWER|"..pid.."|"..tostring(uid),t.nome,label,{r=0.70,g=0.50,b=0.16},
       local_to_world(pid,x,z,1.29),{0.22,0.045,0.28},seat_rotation(pid),
@@ -3237,22 +3276,33 @@ end
 
 local function add_market_physical(found,used)
   local market=TBDB_G.market or {}
-  -- Five central tower offers. They are shared by every seated player.
-  for i=1,5 do
+  -- Seis ofertas centrais de torres (PDF p.7). São compartilhadas por todos os assentos.
+  for i=1,TBDB.MARKET_SIZE do
     local card=market[i]
-    local x=(i-3)*0.80
+    local x=SHOP.tower_x[i]
     local key=card and ("MARKET|"..tostring(card.uid)) or ("MARKET|EMPTY|"..tostring(i))
     if card then
       ensure_block(found,used,key,card.nome,"LOJA CENTRAL DE TORRES | "..card.nome.." | PREÇO "..tostring(card.custo or 0),
-        {r=1,g=1,b=1},table_world(x,-1.18,CARD_Y),{0.70,0.08,0.96},{0,0,0},
+        {r=1,g=1,b=1},table_world(x,SHOP.tower_z,CARD_Y),SHOP.tower_scale,{0,0,0},
         {locked=false,interactable=true,label=card_label(card,"shop"),font_size=65,card_face=true,selectable=true})
     else
       local label=ascii_zone_label("field","TORRE","SEM OFERTA",tostring(i))
       ensure_block(found,used,key,"Espaço vazio da loja",label,{r=0.20,g=0.26,b=0.33},
-        table_world(x,-1.18,CARD_Y),{0.70,0.05,0.96},{0,0,0},{locked=true,interactable=false,label=label,font_size=23})
+        table_world(x,SHOP.tower_z,CARD_Y),{SHOP.tower_scale[1],0.05,SHOP.tower_scale[3]},{0,0,0},
+        {locked=true,interactable=false,label=label,font_size=23})
     end
   end
-  shared_marker(found,used,"CENTRAL_TOWER_MARKET","[SHOP]  LOJA CENTRAL DE TORRES  |  5 OFERTAS PARA TODOS",0,-1.80,{4.10,0.035,0.18},{r=0.12,g=0.30,b=0.45},20)
+  shared_marker(found,used,"CENTRAL_TOWER_MARKET","[SHOP]  LOJA CENTRAL DE TORRES  |  6 OFERTAS PARA TODOS",0,SHOP.tower_bar_z,{6.70,0.035,0.18},{r=0.12,g=0.30,b=0.45},22)
+end
+
+-- Zona de descarte da loja: pagar o custo e queimar uma oferta (PDF p.7). Entra uma
+-- carta nova no lugar. Funciona para torres e mapas; o terreno não tem regra de remoção.
+local function add_shop_burn_zone(found,used)
+  local label=ascii_zone_label("cemetery","DESCARTE DA LOJA  |  QUEIMAR","SOLTE UMA OFERTA AQUI","PAGA O CUSTO DA CARTA E ELA SAI")
+  ensure_block(found,used,"SHARED|SHOP_BURN","DESCARTE DA LOJA",
+    "Solte aqui uma torre ou mapa da loja para queimá-la: o jogador paga o custo da carta e uma nova oferta entra.",
+    {r=0.30,g=0.14,b=0.14},table_world(0,SHOP.burn_z,0.98),{SHOP.burn_w,0.045,SHOP.burn_d},{0,0,0},
+    {locked=true,interactable=false,label=label,font_size=20})
 end
 
 local function add_map_zones(found,used,pid,P)
@@ -3328,19 +3378,19 @@ local function add_map_shop_physical(found,used)
   local shop=TBDB_G.map_shop or {}
   for i=1,3 do
     local card=shop[i]
-    local x=-1.20+(i-1)*1.20
+    local x=SHOP.map_x[i]
     local key=card and ("MAPSHOP|"..tostring(card.uid)) or ("MAPSHOP|EMPTY|"..tostring(i))
     if card then
       ensure_block(found,used,key,card.nome,"LOJA CENTRAL DE MAPAS | "..card.nome,
-        {r=1,g=1,b=1},table_world(x,-0.02,CARD_Y),{0.54,0.06,0.76},{0,0,0},
+        {r=1,g=1,b=1},table_world(x,SHOP.offer_z,CARD_Y),SHOP.offer_scale,{0,0,0},
         {locked=false,interactable=true,label=card_label(card,"map"),font_size=28,card_face=true,card_name=card.nome,selectable=true})
     else
       local label=ascii_zone_label("map","MAPA "..i,"SEM OFERTA")
       ensure_block(found,used,key,"Espaço de mapa vazio",label,{r=0.26,g=0.22,b=0.32},
-        table_world(x,-0.02,CARD_Y),{0.54,0.05,0.76},{0,0,0},{locked=true,interactable=false,label=label,font_size=22})
+        table_world(x,SHOP.offer_z,CARD_Y),{SHOP.offer_scale[1],0.05,SHOP.offer_scale[3]},{0,0,0},{locked=true,interactable=false,label=label,font_size=22})
     end
   end
-  shared_marker(found,used,"CENTRAL_MAP_MARKET","[MAP]  MAPAS  |  3 OFERTAS COMPARTILHADAS",0,0.48,{2.60,0.03,0.15},{r=0.32,g=0.22,b=0.42},18)
+  shared_marker(found,used,"CENTRAL_MAP_MARKET","[MAP]  MAPAS  |  3 OFERTAS",-1.68,SHOP.offer_bar_z,{3.20,0.03,0.16},{r=0.32,g=0.22,b=0.42},18)
 end
 
 local function add_terrain_shop_physical(found,used)
@@ -3348,20 +3398,20 @@ local function add_terrain_shop_physical(found,used)
   -- Exactly three public terrain cards, visible to all four seats in the central market.
   for i=1,3 do
     local card=offers[i]
-    local x=-1.20+(i-1)*1.20
+    local x=SHOP.terrain_x[i]
     local key=card and ("TERRAINSHOP|"..tostring(card.uid)) or ("TERRAINSHOP|EMPTY|"..tostring(i))
     if card then
       local label=terrain_ascii(card,i)
       ensure_block(found,used,key,card.nome,"LOJA CENTRAL DE TERRENOS | "..card.nome.." | PREÇO "..tostring(card.custo),
-        {r=0.58,g=0.43,b=0.22},table_world(x,0.98,CARD_Y),{0.54,0.06,0.76},{0,0,0},
+        {r=0.58,g=0.43,b=0.22},table_world(x,SHOP.offer_z,CARD_Y),SHOP.offer_scale,{0,0,0},
         {locked=false,interactable=true,label=label,font_size=23,selectable=true})
     else
       local label=ascii_zone_label("terrain","TERRENO "..i,"VAZIO","AGUARDANDO OFERTA")
       ensure_block(found,used,key,"Terreno "..i.." vazio",label,{r=0.32,g=0.25,b=0.17},
-        table_world(x,0.98,CARD_Y),{0.54,0.05,0.76},{0,0,0},{locked=true,interactable=false,label=label,font_size=22})
+        table_world(x,SHOP.offer_z,CARD_Y),{SHOP.offer_scale[1],0.05,SHOP.offer_scale[3]},{0,0,0},{locked=true,interactable=false,label=label,font_size=22})
     end
   end
-  shared_marker(found,used,"CENTRAL_TERRAIN_MARKET","[PROP]  TERRENOS  |  3 OFERTAS  |  TODOS PODEM COMPRAR",0,1.48,{2.60,0.03,0.15},{r=0.48,g=0.33,b=0.16},17)
+  shared_marker(found,used,"CENTRAL_TERRAIN_MARKET","[PROP]  TERRENOS  |  3 OFERTAS",1.68,SHOP.offer_bar_z,{3.20,0.03,0.16},{r=0.48,g=0.33,b=0.16},18)
 end
 
 function TBDB_UI_Refresh()
@@ -3383,10 +3433,11 @@ function TBDB_UI_Refresh()
   add_market_physical(found,used)
   add_map_shop_physical(found,used)
   add_terrain_shop_physical(found,used)
+  add_shop_burn_zone(found,used)
   local shop_url=mat_url("shop")
   if shop_url then
     ensure_mat(found,used,"SHARED|CENTRAL_MAT","TAPETE DA LOJA",shop_url,
-      table_world(0,0,MAT_Y),MAT_SHOP_SIZE,MAT_SHOP_SIZE,{x=0,y=0,z=0})
+      table_world(0,0,MAT_Y),SHOP.mat_w,SHOP.mat_d,{x=0,y=0,z=0})
   end
   for key,obj in pairs(found) do
     if not used[key] then
@@ -3416,6 +3467,12 @@ function TBDB_SeatReport()
       printToAll(string.format(
         "  %s: mao(%.1f, %.1f) dist_centro=%.1f  frente(%.0f,%.0f) direita(%.0f,%.0f)  ate_o_centro_a_frente=%.1f  canto_do_tapete(%.1f, %.1f)",
         pid,px,pz,dist,fx,fz,rx,rz,ahead,vec_num(corner,"x",1,0),vec_num(corner,"z",3,0)))
+      -- Espaço livre: o tabuleiro avança mat_z_max à frente do assento; o centro
+      -- pertence à loja (meia-largura em x, meia-profundidade em z).
+      local shop_half=(math.abs(fx)>math.abs(fz)) and SHOP.mat_w/2 or SHOP.mat_d/2
+      local need=L.mat_z_max+shop_half+0.30
+      printToAll(string.format("    espaco: precisa de ate_o_centro >= %.1f; tem %.1f -> %s",need,ahead,
+        ahead>=need and "OK" or "APERTADO (tabuleiro invade a loja)"),ahead>=need and {0.5,1,0.6} or {1,0.5,0.3})
     end)
     if not ok then printToAll("  "..pid..": erro "..tostring(err),{1,0.5,0.3}) end
   end
@@ -3452,7 +3509,7 @@ function TBDB_MatDiagnostic()
     if TBDB_G.players and TBDB_G.players[pid] then
       local L=player_layout(pid)
       for _,tile in ipairs(mat_tile_spans(L)) do
-        report(tile.key..pid,local_to_world(pid,L.board_x,(tile.z1+tile.z2)*0.5,MAT_Y))
+        report(tile.key..pid,local_to_world(pid,(tile.x1+tile.x2)*0.5,(tile.z1+tile.z2)*0.5,MAT_Y))
       end
     end
   end
@@ -3517,7 +3574,7 @@ local function guide_dynamic_text(pid)
     end
   else
     lines[#lines+1]="ARRASTE: TORRE → CAMPO | TORRE DE TRILHA COM HP → TRILHA | QUALQUER CARTA DA MÃO → CEMITÉRIO."
-    lines[#lines+1]="CAMPO = 30 espaços (3×10). TRILHA = 20 casas. A loja é compartilhada no centro."
+    lines[#lines+1]="CAMPO = 30 espaços (3×10). TRILHA = 36 casas (PDF). A loja é compartilhada no centro."
   end
   return table.concat(lines,"\n")
 end
@@ -4015,17 +4072,16 @@ local function action_for_drop(pid,memo,obj)
       if ok then set_field_slot(P,P.campo,field_slot) end
       return ok,err
     else
-      local cols=L.track_cols
-      local step=L.track_x_step
-      local index=nil
-      for row,z in ipairs(L.track_dz) do
-        if math.abs(lz-z)<=0.37 then
-          local col=math.floor((lx-L.track_x_start)/step+0.5)+1
-          if row%2==0 then col=cols-col+1 end
-          if col>=1 and col<=cols then index=(row-1)*cols+col end
+      local index,best=nil,nil
+      for n=1,math.min(#TRAIL_PDF,tonumber(TBDB_G.trail_len) or TBDB.TRAIL_LEN_PDF) do
+        local cx,cz=track_cell_xz(L,n)
+        local ddx,ddz=math.abs(lx-cx),math.abs(lz-cz)
+        if ddx<=L.track_x_step/2 and ddz<=L.track_z_step/2 then
+          local d=ddx*ddx+ddz*ddz
+          if not best or d<best then index=n; best=d end
         end
       end
-      if index and index<=(TBDB_G.trail_len or 20) then return TBDB.play_selected_trail(TBDB_G,pid,index) end
+      if index then return TBDB.play_selected_trail(TBDB_G,pid,index) end
     end
     P.selected=nil
     return nil,"Use os espaços 01–30 do CAMPO, a TRILHA, o CEMITÉRIO ou a barra de ações."
@@ -4034,7 +4090,7 @@ local function action_for_drop(pid,memo,obj)
     if field_slot then return TBDB.buy_selected(TBDB_G,pid)
     elseif discard then return TBDB.remove_selected_market(TBDB_G,pid) end
     P.selected=nil
-    return nil,"Loja: solte a oferta no CAMPO para comprar (ela vai ao cemitério) ou no CEMITÉRIO para remover do meio."
+    return nil,"Loja: solte a oferta no CAMPO para comprar (ela vai ao cemitério) ou no DESCARTE DA LOJA (centro da mesa) para queimá-la pagando o custo."
   end
   return nil,"Esta carta deve ser solta na zona indicada do seu tabuleiro."
 end
@@ -4053,13 +4109,20 @@ function onObjectDrop(player_color,obj)
   local lx,lz=world_to_seat(pid,pos)
   local L=player_layout(pid)
   local ok,err
-  if kind=="MAPSHOP" then
+  local in_burn=in_rect(pos.x,pos.z,0,SHOP.burn_z,SHOP.burn_w/2+0.15,SHOP.burn_d/2+0.20)
+  if kind=="MARKET" and in_burn then
+    local uid=tonumber(string.match(memo,"^MARKET|(%d+)$"))
+    if uid then
+      TBDB.select_market_card(TBDB_G,pid,uid)
+      ok,err=TBDB.remove_selected_market(TBDB_G,pid)
+    end
+  elseif kind=="MAPSHOP" then
     local uid=tonumber(string.match(memo,"^MAPSHOP|(%d+)$"))
     if uid then
       TBDB.select_map_shop_card(TBDB_G,pid,uid)
-      if in_rect(lx,lz,L.map_inventory_dx,L.map_inventory_dz,0.55,0.55) then ok,err=TBDB.buy_selected_map(TBDB_G,pid)
-      elseif in_rect(lx,lz,L.map_slot_dx[2],L.map_slot_dz,0.48,0.62) then ok,err=TBDB.remove_selected_map_shop(TBDB_G,pid)
-      else ok=nil; err="Arraste o mapa da loja para o seu INVENTÁRIO DE MAPAS para comprar." end
+      if in_burn then ok,err=TBDB.remove_selected_map_shop(TBDB_G,pid)
+      elseif in_rect(lx,lz,L.map_inventory_dx,L.map_inventory_dz,0.55,0.55) then ok,err=TBDB.buy_selected_map(TBDB_G,pid)
+      else ok=nil; err="Arraste o mapa da loja para o seu INVENTÁRIO DE MAPAS (comprar) ou para o DESCARTE DA LOJA (queimar pagando o custo)." end
     end
   elseif kind=="MAPINV" then
     local owner,uid=string.match(memo,"^MAPINV|([^|]+)|(%d+)$")
@@ -4135,7 +4198,7 @@ local function tbdb_prepare_state(state)
     state = TBDB.new_game()
   end
   state.versao = TBDB.VERSAO
-  state.trail_len = tonumber(state.trail_len) or 20
+  state.trail_len = tonumber(state.trail_len) or TBDB.TRAIL_LEN_PDF
   state.players = state.players or {}
   state.ordem = state.ordem or {}
   state.mods = state.mods or {}

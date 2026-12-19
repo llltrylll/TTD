@@ -49,4 +49,10 @@ end
 assert(TBDB.mat_tile_spans, "TBDB.mat_tile_spans não está exportado pelo Global.lua")
 local layout = TBDB.player_layout("White")
 layout.tiles = TBDB.mat_tile_spans(layout)
-io.write(encode({versao = TBDB.VERSAO, layout = layout}), "\n")
+-- centros das casas da trilha do PDF (coordenadas locais do assento)
+layout.track_cells = {}
+for n = 1, #TBDB.TRAIL_PDF do
+  local x, z = TBDB.track_cell_xz(layout, n)
+  layout.track_cells[n] = {x = x, z = z}
+end
+io.write(encode({versao = TBDB.VERSAO, layout = layout, shop = TBDB.SHOP_LAYOUT}), "\n")

@@ -18,12 +18,12 @@ ROOT = Path(__file__).resolve().parent.parent
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"
 # Assentos do teste: posição, "direita" e "frente" no plano x/z.
 SEATS = {  # mesmos quadros do teste: frente=(sen y, cos y), direita=(cos y, -sen y)
-    "White": ((0, -10), (1, 0), (0, 1)),
-    "Brown": ((0, 10), (-1, 0), (0, -1)),
-    "Red": ((-10, 0), (0, -1), (1, 0)),
-    "Blue": ((10, 0), (0, 1), (-1, 0)),
+    "White": ((0, -16), (1, 0), (0, 1)),
+    "Brown": ((0, 16), (-1, 0), (0, -1)),
+    "Red": ((-16, 0), (0, -1), (1, 0)),
+    "Blue": ((16, 0), (0, 1), (-1, 0)),
 }
-X1, X2, Z1, Z2 = 1.95, 9.55, 1.80, 9.52   # tapete do jogador (layout)
+X1, X2, Z1, Z2 = -3.80, 11.80, 1.80, 8.40   # tapete do jogador + trilha (layout em cruz)
 COLORS = {
     "ACTIONBAR": (26, 43, 59), "PILE": (56, 64, 79), "MAPSLOT": (61, 51, 79),
     "MAPINVZONE": (48, 56, 84), "TERRAINSLOT": (102, 74, 41), "TERRAININVZONE": (97, 71, 36),
@@ -34,6 +34,8 @@ COLORS = {
 
 
 def color_for(memo):
+    if memo == "SHARED|SHOP_BURN":
+        return (77, 36, 36)
     return COLORS.get(memo.split("|")[0], (60, 70, 80))
 
 
@@ -66,7 +68,29 @@ def seat_composite(items, scale):
         y1 = (Z2 - it["z"] - it["d"] / 2) * scale
         y2 = (Z2 - it["z"] + it["d"] / 2) * scale
         d.rectangle([x1, y1, x2, y2], fill=color_for(it["memo"]), outline=(120, 135, 150))
+        if it["memo"].startswith("TRACKBOARD|"):
+            draw_track_cells(d, it, scale, x1, y1)
     return img
+
+
+def draw_track_cells(d, board, scale, bx1, by1):
+    """Desenha as 36 casas numeradas (botões nativos) com as setas, como no jogo."""
+    cells = json.load(open(ROOT / "tools" / "trilha_pdf.json"))["casas"]
+    pitch_x, pitch_z = 0.62, 0.65
+    f = ImageFont.truetype(FONT, max(9, round(scale * 0.17)))
+    arrows = {}
+    for a, b in zip(cells, cells[1:]):
+        arrows[a["n"]] = ">" if b["coluna"] > a["coluna"] else "<" if b["coluna"] < a["coluna"] else "^" if b["linha"] < a["linha"] else "v"
+    arrows[cells[-1]["n"]] = "X"
+    for c in cells:
+        cx = board["x"] + (c["coluna"] - 5) * pitch_x
+        cz = board["z"] + (3 - c["linha"]) * pitch_z
+        x = (cx - X1) * scale
+        y = (Z2 - cz) * scale
+        w, h = pitch_x * scale * 0.40, pitch_z * scale * 0.40
+        col = (26, 61, 36) if c["n"] == 1 else (77, 26, 26) if c["n"] == len(cells) else (51, 41, 31)
+        d.rectangle([x - w, y - h, x + w, y + h], fill=col, outline=(120, 100, 70))
+        d.text((x, y), f"{c['n']:02d}\n{arrows[c['n']]}", font=f, fill=(250, 224, 173), anchor="mm", align="center")
 
 
 def main():
@@ -79,8 +103,8 @@ def main():
     seat_composite([i for i in dump if i["scope"] == "White"], s1).save(out / "previa_tapete_jogador_v0.5.12.png")
 
     # 2) mesa inteira, 4 assentos + loja central, vista de cima (+z para cima)
-    s2 = 46
-    R = 11.0
+    s2 = 26
+    R = 21.0
     size = round(2 * R * s2)
     canvas = Image.new("RGB", (size, size), TABLE)
     cx = cy = size / 2
@@ -104,9 +128,9 @@ def main():
         canvas.paste(warped, (0, 0), wmask)
     # tapete central + lojas
     cm = Image.open(ROOT / "Assets" / "TBDb_Tapete_Loja_v0.5.12.png").convert("RGB")
-    cs = round(3.90 * s2)
-    cm = cm.resize((cs, cs), Image.LANCZOS)
-    canvas.paste(cm, (round(cx - cs / 2), round(cy - cs / 2)))
+    cw, ch = round(7.80 * s2), round(5.60 * s2)
+    cm = cm.resize((cw, ch), Image.LANCZOS)
+    canvas.paste(cm, (round(cx - cw / 2), round(cy - ch / 2)))
     d = ImageDraw.Draw(canvas)
     for it in [i for i in dump if i["scope"] == "world"]:
         x1, x2 = cx + (it["x"] - it["w"] / 2) * s2, cx + (it["x"] + it["w"] / 2) * s2

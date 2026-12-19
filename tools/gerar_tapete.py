@@ -173,7 +173,7 @@ SUPPORT = [  # (chave dx no layout, id, cor)
 # (add_map_zones / add_terrain_zones). O teste confere que ainda é verdade.
 INVENTORY_ZONE = 0.86
 # Blocos nativos: tamanho de ACTIONBAR e dos tabuleiros vem do layout.
-HAND_X = (2.38, 9.12)  # extensão das cartas da mão (até 7 cartas, passo 0.95)
+HAND_HALF = 3.37  # meia-extensão das cartas da mão (até 7 cartas, passo 0.95)
 
 
 def build_player_tile(L, geo, tile):
@@ -182,7 +182,7 @@ def build_player_tile(L, geo, tile):
     Todo o conteúdo é calculado em coordenadas do assento e recortado pela
     superfície da peça; só a peça dona de cada elemento o desenha.
     """
-    x1, x2 = L["mat_x_min"], L["mat_x_max"]
+    x1, x2 = tile["x1"], tile["x2"]
     z1, z2 = tile["z1"], tile["z2"]
     s = Surface(x1, x2, z1, z2)
     g = geo.add
@@ -205,13 +205,10 @@ def build_player_tile(L, geo, tile):
     fb_half = L["field_board_scale"][2] / 2
     field_c = L["field_rows"][1]
     field_lo, field_hi = field_c - fb_half, field_c + fb_half
-    trk_half = L["track_scale"][2] / 2
-    trk_c = (L["track_dz"][0] + L["track_dz"][1]) / 2
-    trk_lo, trk_hi = trk_c - trk_half, trk_c + trk_half
-    board_x1 = L["field_dx"] - L["field_board_scale"][0] / 2   # 2.30
-    board_x2 = L["field_dx"] + L["field_board_scale"][0] / 2   # 9.20
-    act_x1 = L["board_x"] - L["action_scale"][0] / 2           # 2.25
-    act_x2 = L["board_x"] + L["action_scale"][0] / 2           # 9.25
+    board_x1 = L["field_dx"] - L["field_board_scale"][0] / 2
+    board_x2 = L["field_dx"] + L["field_board_scale"][0] / 2
+    act_x1 = L["board_x"] - L["action_scale"][0] / 2
+    act_x2 = L["board_x"] + L["action_scale"][0] / 2
 
     # --- coluna-índice da esquerda (x 1.95..2.25) --------------------------
     bar_x = x1 + 0.12
@@ -222,7 +219,6 @@ def build_player_tile(L, geo, tile):
         ("03", "APOIO", pile_lo, pile_hi, "slate"),
         ("04", "MAPAS · TERRENOS", map_lo, map_hi, "indigo"),
         ("05", "CAMPO 3x10", field_lo, field_hi, "green"),
-        ("06", "TRILHA", trk_lo, trk_hi, "red"),
     ]
     for code, name, lo, hi, col in bands:
         s.line((bar_x, lo), (bar_x, hi), C[col], 3)
@@ -241,9 +237,10 @@ def build_player_tile(L, geo, tile):
     # --- 01 MÃO: moldura tracejada com colchetes ---------------------------
     h_lo = hand_lo - 0.005
     h_hi = hand_hi + 0.045
-    s.rect(HAND_X[0], HAND_X[1], h_lo, h_hi, C["line"], 2, dash=(14, 9))
-    s.brackets(HAND_X[0], HAND_X[1], h_lo, h_hi, C["strong"], 0.12, 3)
-    g("hand", "hand", HAND_X[0], HAND_X[1], h_lo, h_hi)
+    hx1, hx2 = L["hand_dx"] - HAND_HALF, L["hand_dx"] + HAND_HALF
+    s.rect(hx1, hx2, h_lo, h_hi, C["line"], 2, dash=(14, 9))
+    s.brackets(hx1, hx2, h_lo, h_hi, C["strong"], 0.12, 3)
+    g("hand", "hand", hx1, hx2, h_lo, h_hi)
 
     # --- réguas nas folgas entre as faixas --------------------------------
     # --- 03 APOIO: régua superior colorida por categoria + divisórias ------
@@ -290,68 +287,86 @@ def build_player_tile(L, geo, tile):
     rule_map_field = (map_hi + field_lo) / 2
     s.line((act_x1, rule_map_field), (act_x2, rule_map_field), C["line"], 2)
 
-    # --- 05 CAMPO / 06 TRILHA: só réguas e marcas de canto -----------------
+    # --- 05 CAMPO: marcas de canto ----------------------------------------
     s.brackets(board_x1 - 0.035, board_x2 + 0.035, field_lo - 0.01, field_hi + 0.01, C["green"], 0.10, 3)
-    # O bloco da trilha encosta na borda de cima da peça: só os cantos de baixo cabem.
-    bx1, bx2, bz = board_x1 - 0.035, board_x2 + 0.035, trk_lo - 0.01
-    for cx, sx in ((bx1, 1), (bx2, -1)):
-        s.line((cx, bz), (cx + sx * 0.10, bz), C["red"], 3)
-        s.line((cx, bz), (cx, bz + 0.10), C["red"], 3)
     g("fieldboard", "board", board_x1, board_x2, field_lo, field_hi)
-    g("trackboard", "board", board_x1, board_x2, trk_lo, trk_hi)
-
-    # trilha: entrada (casa 01), saída (casa 20) e curva 10 -> 11
-    zr1, zr2 = L["track_dz"][0], L["track_dz"][1]
-    s.text(txt_x, zr1, ">", 30, C["red"], bold=True)
-    s.text(txt_x, zr2, "X", 28, C["red"], bold=True)
-    turn_x = (board_x2 + x2) / 2 - 0.02
-    s.line((board_x2 + 0.01, zr1), (turn_x, zr1), C["red"], 3)
-    s.line((turn_x, zr1), (turn_x, zr2), C["red"], 3)
-    s.line((turn_x, zr2), (board_x2 + 0.07, zr2), C["red"], 3)
-    s.line((board_x2 + 0.07, zr2), (board_x2 + 0.145, zr2 + 0.045), C["red"], 3)
-    s.line((board_x2 + 0.07, zr2), (board_x2 + 0.145, zr2 - 0.045), C["red"], 3)
-    g("track_turn", "turn", board_x2, x2, zr1, zr2)
     return s
 
 
 # ---------------------------------------------------------------------------
-# Tapete da LOJA: quadrado 3.90 x 3.90 centrado na mesa, SEM TEXTO (quatro
+# Peça da TRILHA (separada, ao lado direito do tabuleiro). O bloco nativo da
+# trilha (36 botões numerados com setas, caminho do PDF p.4) é opaco e cobre
+# quase toda a peça: a arte desenha a moldura, os colchetes de canto e as
+# marcas de ENTRADA (>) e SAÍDA (X) nas margens, alinhadas às casas 1 e 36.
+# ---------------------------------------------------------------------------
+
+def build_track_tile(L, geo, tile):
+    x1, x2, z1, z2 = tile["x1"], tile["x2"], tile["z1"], tile["z2"]
+    s = Surface(x1, x2, z1, z2)
+    g = geo.add
+    px = 1.0 / PPU
+    s.rect(x1 + 3 * px, x2 - 3 * px, z1 + 3 * px, z2 - 3 * px, C["strong"], 3)
+    s.rect(x1 + 10 * px, x2 - 10 * px, z1 + 10 * px, z2 - 10 * px, C["dim"], 2)
+    g("tile:track", "tile", x1, x2, z1, z2)
+    bw, bd = L["track_scale"][0], L["track_scale"][2]
+    bx1, bx2 = L["track_dx"] - bw / 2, L["track_dx"] + bw / 2
+    bz1, bz2 = L["track_dz"] - bd / 2, L["track_dz"] + bd / 2
+    s.brackets(bx1 - 0.035, bx2 + 0.035, bz1 - 0.035, bz2 + 0.035, C["red"], 0.12, 3)
+    g("trackboard", "board", bx1, bx2, bz1, bz2)
+    cells = L["track_cells"]
+    gx = (x1 + bx1) / 2
+    s.text(gx, cells[0]["z"], ">", 30, C["red"], bold=True)
+    s.text(gx, cells[-1]["z"], "X", 28, C["red"], bold=True)
+    s.text((x1 + x2) / 2, (bz2 + z2) / 2 - 0.0, "06 TRILHA // ENTRADA > ... > FIM X (36)", 20, C["red"], bold=True)
+    s.text((x1 + x2) / 2, (bz1 + z1) / 2, "TBDb // CAMINHO DO PDF", 18, C["mute"], bold=True)
+    for n, c in enumerate(cells, start=1):
+        g(f"trackcell:{n}", "trackcell", c["x"] - L["track_x_step"] / 2, c["x"] + L["track_x_step"] / 2,
+          c["z"] - L["track_z_step"] / 2, c["z"] + L["track_z_step"] / 2)
+    return s
+
+
+# ---------------------------------------------------------------------------
+# Tapete da LOJA: retângulo centrado na mesa, SEM TEXTO (quatro
 # assentos o leem de lados diferentes). Os textos são as barras nativas.
 # ---------------------------------------------------------------------------
 
-# Posições das lojas compartilhadas em Global.lua: add_market_physical,
-# add_map_shop_physical e add_terrain_shop_physical (literais lá). Os testes
-# conferem que os objetos criados continuam caindo dentro destas molduras.
-CENTER_MAT = {"x1": -1.95, "x2": 1.95, "z1": -1.95, "z2": 1.95}
-TOWER_ROW = {"z": -1.18, "xs": [(i - 3) * 0.80 for i in range(1, 6)], "w": 0.70, "d": 0.96}
-MAP_ROW = {"z": -0.02, "xs": [-1.20, 0.0, 1.20], "w": 0.54, "d": 0.76}
-TERRAIN_ROW = {"z": 0.98, "xs": [-1.20, 0.0, 1.20], "w": 0.54, "d": 0.76}
+# As posições vêm de TBDB.SHOP_LAYOUT (exportado por tools/export_layout.lua).
 
-
-def build_shop_mat(geo):
-    m = CENTER_MAT
-    s = Surface(m["x1"], m["x2"], m["z1"], m["z2"])
+def build_shop_mat(geo, SH):
+    w, d = SH["mat_w"], SH["mat_d"]
+    x1, x2, z1, z2 = -w / 2, w / 2, -d / 2, d / 2
+    s = Surface(x1, x2, z1, z2)
     g = geo.add
     px = 1.0 / PPU
-    s.rect(m["x1"] + 3 * px, m["x2"] - 3 * px, m["z1"] + 3 * px, m["z2"] - 3 * px, C["strong"], 3)
-    s.rect(m["x1"] + 10 * px, m["x2"] - 10 * px, m["z1"] + 10 * px, m["z2"] - 10 * px, C["dim"], 2)
-    g("mat", "mat", m["x1"], m["x2"], m["z1"], m["z2"])
+    s.rect(x1 + 3 * px, x2 - 3 * px, z1 + 3 * px, z2 - 3 * px, C["strong"], 3)
+    s.rect(x1 + 10 * px, x2 - 10 * px, z1 + 10 * px, z2 - 10 * px, C["dim"], 2)
+    g("mat", "mat", x1, x2, z1, z2)
 
-    def row(spec, col, kind, pad, ln):
-        for i, cx in enumerate(spec["xs"], start=1):
-            x1, x2 = cx - spec["w"] / 2 - pad, cx + spec["w"] / 2 + pad
-            z1, z2 = spec["z"] - spec["d"] / 2 - pad, spec["z"] + spec["d"] / 2 + pad
-            s.brackets(x1, x2, z1, z2, C[col], ln, 3)
-            g(f"{kind}:{i}", kind, cx - spec["w"] / 2, cx + spec["w"] / 2,
-              spec["z"] - spec["d"] / 2, spec["z"] + spec["d"] / 2)
+    def row(xs, z, scale, col, kind, pad, ln):
+        for i, cx in enumerate(xs, start=1):
+            a1, a2 = cx - scale[0] / 2 - pad, cx + scale[0] / 2 + pad
+            b1, b2 = z - scale[2] / 2 - pad, z + scale[2] / 2 + pad
+            s.brackets(a1, a2, b1, b2, C[col], ln, 3)
+            g(f"{kind}:{i}", kind, cx - scale[0] / 2, cx + scale[0] / 2, z - scale[2] / 2, z + scale[2] / 2)
 
-    row(TOWER_ROW, "blue", "tower", 0.015, 0.08)
-    row(MAP_ROW, "indigo", "map", 0.03, 0.11)
-    row(TERRAIN_ROW, "brown", "terrain", 0.03, 0.11)
+    row(SH["tower_x"], SH["tower_z"], SH["tower_scale"], "blue", "tower", 0.02, 0.10)
+    row(SH["map_x"], SH["offer_z"], SH["offer_scale"], "indigo", "map", 0.02, 0.10)
+    row(SH["terrain_x"], SH["offer_z"], SH["offer_scale"], "brown", "terrain", 0.02, 0.10)
 
-    # separador entre torres e mapas (entre mapas e terrenos fica a barra nativa)
-    d1 = (TOWER_ROW["z"] + TOWER_ROW["d"] / 2 + MAP_ROW["z"] - MAP_ROW["d"] / 2) / 2
-    s.line((m["x1"] + 0.12, d1), (m["x2"] - 0.12, d1), C["dim"], 2, dash=(16, 10))
+    # zona de descarte da loja (queimar pagando o custo): colchetes vermelhos
+    bw, bd = SH["burn_w"], SH["burn_d"]
+    s.brackets(-bw / 2 - 0.04, bw / 2 + 0.04, SH["burn_z"] - bd / 2 - 0.04, SH["burn_z"] + bd / 2 + 0.04,
+               C["red"], 0.14, 3)
+    g("burn", "burn", -bw / 2, bw / 2, SH["burn_z"] - bd / 2, SH["burn_z"] + bd / 2)
+
+    # separadores tracejados: torres | mapas e terrenos | descarte; e mapas | terrenos
+    d1 = (SH["tower_z"] + SH["tower_scale"][2] / 2 + SH["offer_z"] - SH["offer_scale"][2] / 2) / 2
+    d1 = (SH["offer_bar_z"] + (SH["tower_z"] + SH["tower_scale"][2] / 2)) / 2 - 0.02
+    s.line((x1 + 0.12, d1), (x2 - 0.12, d1), C["dim"], 2, dash=(16, 10))
+    d2 = (SH["offer_z"] + SH["offer_scale"][2] / 2 + SH["burn_z"] - SH["burn_d"] / 2) / 2
+    s.line((x1 + 0.12, d2), (x2 - 0.12, d2), C["dim"], 2, dash=(16, 10))
+    mid_x = (SH["map_x"][2] + SH["terrain_x"][0]) / 2
+    s.line((mid_x, SH["offer_z"] - 0.55), (mid_x, SH["offer_z"] + 0.55), C["dim"], 2, dash=(10, 8))
     return s
 
 
@@ -382,6 +397,7 @@ def main():
                          check=True, capture_output=True, text=True).stdout
     data = json.loads(raw)
     L = data["layout"]
+    SH = data["shop"]
     version = args.version or data["versao"]
 
     out = Path(args.out)
@@ -393,17 +409,17 @@ def main():
     items, seen, sizes, tiles = [], set(), {}, {}
     for tile in L["tiles"]:
         geo = Geometry()
-        surf = build_player_tile(L, geo, tile)
+        surf = (build_track_tile if tile["id"] == "track" else build_player_tile)(L, geo, tile)
         path = out / f"TBDb_Tapete_{names[tile['id']]}_v{version}.png"
         surf.save(path)
         sizes[tile["id"]] = [surf.w, surf.h]
-        tiles[tile["id"]] = {"x1": L["mat_x_min"], "x2": L["mat_x_max"], "z1": tile["z1"], "z2": tile["z2"]}
+        tiles[tile["id"]] = {"x1": tile["x1"], "x2": tile["x2"], "z1": tile["z1"], "z2": tile["z2"]}
         for it in geo.items:
             if it["id"] not in seen and it["kind"] != "tile":
                 seen.add(it["id"])
                 items.append(it)
     cgeo = Geometry()
-    shop = build_shop_mat(cgeo)
+    shop = build_shop_mat(cgeo, SH)
     shop_path = out / f"TBDb_Tapete_Loja_v{version}.png"
     shop.save(shop_path)
     sizes["shop"] = [shop.w, shop.h]

@@ -1,43 +1,43 @@
-TBDb v0.5.12 - RELATÓRIO DE REVISÃO (tapetes visuais)
+TBDb v0.5.12 - RELATÓRIO DE REVISÃO (tapetes, loja, trilha, layout em cruz)
 
 ALTERAÇÕES
-- Global.lua: versão 0.5.12; TBDB.player_layout exportado; novo bloco "TAPETES VISUAIS"
-  (mat_url, mat_fit, ensure_mat, mat_seat_rotation, mat_tile_spans); marker_set cria 3 peças por
-  assento (PLAYERMAT_HAND|, PLAYERMAT|, PLAYERMAT_TRACK|) quando há URL, senão o bloco liso da
-  v0.5.11; TBDB_UI_Refresh cria a peça da loja (SHARED|CENTRAL_MAT); TBDB_MatDiagnostic() no console;
-  tbdb_prepare_state normaliza state.mat_assets.
-- CORREÇÃO PRÉ-EXISTENTE: o Global.lua da v0.5.11 tinha um "end" sobrando depois de onSave()
-  (erro de sintaxe "<eof> expected"). Removido. Sem isso nenhum teste da v0.5.11 rodava.
-- Novos: tools/export_layout.lua, tools/gerar_tapete.py, tools/gerar_previa.py,
-  tests/test_mat_v0512.lua, tests/fixtures/mat_geometry_v0512.lua, 2 PNGs em Assets/, prévias em Docs/.
-- Não alterados: motor, regras, economia, catálogo, Atlas800, trilha dos inimigos (mecânica e
-  coordenadas), inventários, ações, botões nativos, coordenadas de qualquer zona.
+- Global.lua: v0.5.12; TBDB.player_layout / TBDB.SHOP_LAYOUT / TBDB.TRAIL_PDF / TBDB.track_cell_xz
+  exportados; bloco TAPETES VISUAIS (mat_url, mat_fit, ensure_mat, mat_tile_spans);
+  TBDB_MatDiagnostic() e TBDB_SeatReport() (agora avisa se o assento é apertado para tabuleiro + loja).
+- LAYOUT EM CRUZ: player_layout reescrito com o tabuleiro centrado no eixo do assento (board_x = 0).
+  Trilha = peça separada ao lado direito (track_dx = mat_x_max + 0,50 + 3,75).
+- LOJA: M.MARKET_SIZE = 6 (antes 5): setup e roll_market. 6 torres, 3 mapas, 3 terrenos e
+  zona SHARED|SHOP_BURN. Queimar = soltar torre/mapa da loja na zona: paga o custo, entra reposição
+  (M.remove_selected_market / M.remove_selected_map_shop, que já existiam). Sem limite por turno.
+  A queima antiga no cemitério do jogador continua funcionando.
+- TRILHA: M.TRAIL_LEN_PDF = 36 (padrão de trail_len; antes 20). add_player_track e os botões usam o
+  caminho do PDF (casa 1..36, setas). Inimigos/torres de trilha posicionados por e.pos/t.pos (antes
+  inimigos eram desenhados pela ordem da fila). Soltar torre numa casa usa a casa real.
+- CORREÇÃO PRÉ-EXISTENTE: "end" sobrando depois de onSave() (erro de sintaxe na v0.5.11).
+- Novos: tests/test_loja_trilha_v0512.lua; atualizados tests/test_tts_mock_v0511.lua (assentos em
+  cruz a 16 unidades, coordenadas centradas, 37 botões na trilha, 12 ofertas centrais) e
+  tests/test_mat_v0512.lua; tools/*.py/.lua; PNGs e prévias regenerados.
+- Não alterados: regras de combate, economia, catálogo, Atlas800, inventários, UI XML (93 elementos).
 
 TESTES EXECUTADOS (todos PASS)
-- texlua tests/check_syntax.lua Global.lua
-- texlua tests/test_engine_v0511.lua Global.lua
-- texlua tests/test_tts_mock_v0511.lua Global.lua (120 objetos físicos; arrastes nos 4 quadrantes)
-- python3 tests/validate_ui_xml_v0511.py Global.lua (93 elementos, 41 IDs, 12 botões)
-- python3 tests/validate_ascii_icons_v0511.py Global.lua
-- texlua tests/test_mat_v0512.lua Global.lua: 3 peças separadas x 4 assentos com folga >= 0,08 e sem
-  sobreposição; 4 assentos x 12 zonas nativas (48) alinhadas às molduras e dentro da peça certa; 11 ofertas centrais alinhadas; calibração de tamanho (mock com base errada de propósito);
-  eixos do tile = eixos de local_to_world; yaw 180; retorno exato ao bloco liso (desligado ou URL inválida);
-  sem churn de objetos em refresh repetido; sem botões falsos.
-- Testes de mutação (o teste falha quando deveria): tapete deslocado 0,1; tapete central 4,10;
-  pilha movida 0,10; mão deslocada; yaw do tile errado em 90 graus.
+- check_syntax; test_engine_v0511; test_tts_mock_v0511 (131 objetos físicos); validate_ui_xml_v0511;
+  validate_ascii_icons_v0511; test_mat_v0512; test_loja_trilha_v0512.
+- test_loja_trilha_v0512: 6 torres nas posições fixas; 3 vagas de mapa e 3 de terreno; nenhuma oferta
+  sobrepõe outra nem a zona de descarte; tudo dentro do tapete da loja; queimar paga e repõe (continua 6),
+  fora da zona nada acontece, sem moedas não queima, queima repetida no turno; queimar mapa; trilha com
+  36 botões, setas conferidas contra o caminho, casas consecutivas adjacentes, inimigos e torres nas casas
+  certas nos 4 assentos, soltar torre na casa 11; quatro tabuleiros + trilhas + loja sem sobreposição;
+  um jogador em cada ponto cardeal; relatório de assento OK.
+- Mutação (o teste falha quando deveria): casa do caminho deslocada; área de queima deslocada 1,5.
 
-PENDÊNCIA: TRILHA
-- regras.pdf (pág. 4) mostra 36 casas em ziguezague (grade 7x11); o jogo tem 20 casas em 2 fileiras.
-  Caminho extraído em tools/trilha_pdf.json. Refazer a trilha pede ~6,9 x 4,6 unidades por assento
-  (no passo do Campo) contra 1,2 de profundidade disponível hoje, além de trail_len (motor) e testes.
-
-LIMITAÇÕES (não verificáveis fora do TTS)
-- Nenhum teste rodou no cliente real do TTS. O mock não renderiza textura.
-- Orientação da imagem: assume-se que o topo da imagem de um Custom_Tile aponta para +z do objeto
-  (como nas cartas). Se aparecer de cabeça para baixo, use TBDB_G.mat_assets.yaw = 180.
-- Tamanho base e espessura do Custom_Tile são medidos em runtime; se getBoundsNormalized
-  não existir ou devolver zero, a escala nominal é mantida (6 tentativas).
-- As URLs padrão só funcionam depois que os PNGs forem publicados na branch teste-1.
-- Folga do Campo: o layout existente tem passo 0,62 x 0,65 para cartas de 0,54 x 0,59 (folga
-  0,08 / 0,06). Não alterei coordenadas; só representei a organização real.
-- Os blocos nativos são opacos, logo o tapete só aparece nas folgas, nas laterais e na mão.
+O QUE NÃO FOI VERIFICADO (só mock)
+- Nada rodou no TTS real. Distância real dos assentos ao centro é desconhecida: precisa de
+  8,4 + meia-loja + 0,3 (cerca de 11,5 a 12,6). Se a mesa for menor, o tabuleiro invade a loja.
+- Posição dos botões da trilha: seguem a mesma convenção dos botões antigos de Campo/Trilha
+  (posição local do bloco). Se o TTS multiplicar pela escala do bloco, saem deslocados: conferir.
+- Orientação da imagem (yaw 180 se invertida); tamanho do Custom_Tile é medido em runtime.
+- PNGs só carregam depois de publicados na branch teste-1.
+- Cartas da loja usam rotação 0: jogadores de outros lados as veem giradas (mesa compartilhada).
+- Equilíbrio: trilha de 36 casas muda a dificuldade. Nenhuma torre do catálogo tem HP (o teste dá HP a
+  Scolt apenas em memória).
+- Campo continua 3x10; o PDF desenha 3x11.
