@@ -5,6 +5,17 @@
 -- =====================================================================
 TBDB = {}
 
+-- Toda mensagem do TBDb tambem vai para o Console do sistema (tecla ~), nao so para o chat.
+-- Sem isso, quem esta com o console aberto nao ve o resultado de lua TBDB_SeatReport().
+if type(printToAll)=="function" and not TBDB_PRINT_WRAPPED then
+  TBDB_PRINT_WRAPPED=true
+  local base_print_all=printToAll
+  printToAll=function(msg,color)
+    pcall(base_print_all,msg,color)
+    if type(log)=="function" then pcall(log,tostring(msg)) end
+  end
+end
+
 do
 local M = TBDB
 M.VERSAO = "0.5.12"
