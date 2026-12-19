@@ -2812,10 +2812,39 @@ local function apply_block_properties(obj,key,name,description,color,pos,scale,r
   elseif opts.selectable then add_click_overlay(obj, opts.click_width or 900, opts.click_height or 1200, opts.click_tooltip or "Clique para selecionar") end
 end
 
+-- Sem a folha de faces e o verso, as cartas viram blocos com o nome escrito
+-- (modo sem texturas): da para testar posicoes, loja, trilha e regras sem as imagens.
+local function cards_textured()
+  local assets = TBDB_G and TBDB_G.card_assets or {}
+  local function ok(v) return string.match(tostring(v or ""),"^https?://%S+$")~=nil end
+  return ok(assets.face) and ok(assets.back)
+end
+
 local function ensure_block(found, used, key, name, description, color, pos, scale, rotation, opts)
   opts = opts or {}
   if opts.card_face then
-    return ensure_card_object(found,used,key,name,description,pos,scale,rotation,opts)
+    if cards_textured() then
+      return ensure_card_object(found,used,key,name,description,pos,scale,rotation,opts)
+    end
+    -- modo sem texturas: bloco com o nome da carta
+    used[key] = true
+    local stale = found[key]
+    if stale then
+      local tag = ""
+      pcall(function() tag = tostring(stale.tag or "") end)
+      if tag == "Card" or tag == "CardCustom" then
+        pcall(function() destroyObject(stale) end)
+        found[key] = nil
+      end
+    end
+    local o2 = {}
+    for k,v in pairs(opts) do o2[k]=v end
+    o2.card_face = nil
+    o2.label = opts.label or name
+    o2.font_size = opts.font_size and math.min(opts.font_size,28) or 22
+    o2.font_color = {r=0.97,g=0.97,b=0.9}
+    if not o2.selectable and not o2.enemy_click and not o2.deck_view then o2.selectable = false end
+    return ensure_block(found,used,key,name,description,{r=0.16,g=0.19,b=0.25},pos,scale,rotation,o2)
   end
   used[key] = true
   local obj = found[key]
@@ -3487,6 +3516,24 @@ function TBDB_TrilhaInverter()
   if TBDB_UI_Refresh then TBDB_UI_Refresh() end
 end
 
+-- Teste dos 4 lados com uma pessoa so: no console  lua TBDB_Teste4()
+-- Inicia a partida com White, Brown, Red e Blue ao mesmo tempo (mapas diferentes),
+-- mesmo que so voce esteja sentado. Sem imagens de cartas elas aparecem como blocos com o nome.
+function TBDB_Teste4()
+  local colors={"White","Brown","Red","Blue"}
+  local maps={White="Mythical Shore",Brown="Military Base",Red="Grassy islands",Blue="Western"}
+  local discounts={White="Scolt lv1",Brown="Scolt lv1",Red="Scolt lv1",Blue="Scolt lv1"}
+  local ok,err=TBDB.setup_normal(TBDB_G,colors,maps,TBDB_G.setup_difficulty or "medio",discounts)
+  if not ok then printToAll("TBDb: TBDB_Teste4 falhou: "..tostring(err),{1,0.4,0.3}); return end
+  destroy_visuals()
+  TBDB_UI_Refresh()
+  pcall(function() UI.hide("tbdb_setup_panel") end)
+  pcall(function() UI.show("tbdb_hud_panel") end)
+  pcall(function() UI.show("tbdb_guide_panel") end)
+  pcall(function() UI.hide("tbdb_terrain_panel") end)
+  printToAll("TBDb: teste com 4 assentos iniciado (White sul, Brown norte, Red oeste, Blue leste).",{0.55,1,0.65})
+end
+
 function TBDB_SeatReport()
   printToAll("TBDb: relatório dos assentos (x, z em unidades do TTS)",{0.7,0.9,1})
   for _,pid in ipairs({"White","Brown","Red","Blue"}) do
@@ -3732,7 +3779,7 @@ function TBDB_UI_Init()
     pcall(function() UI.setValue("tbdb_back_url",assets.back or "") end)
     local active=TBDB_G.setup and #(TBDB_G.ordem or {})>0 and next(TBDB_G.players or {})~=nil
     local assets_ready=valid_asset_url(assets.face) and valid_asset_url(assets.back)
-    if active and assets_ready then
+    if active then
       pcall(function() UI.hide("tbdb_setup_panel") end)
       pcall(function() UI.show("tbdb_hud_panel") end)
       pcall(function() UI.show("tbdb_guide_panel") end)
@@ -3919,11 +3966,8 @@ local function run_ui_action(pid,id,player)
     -- Do not depend on UI.getValue for InputField contents.
     TBDB_G.card_assets.face=tostring(TBDB_G.card_assets.face or "")
     TBDB_G.card_assets.back=tostring(TBDB_G.card_assets.back or "")
-    if not valid_asset_url(TBDB_G.card_assets.face) then
-      return nil,"Falta a folha de faces. Envie TBDb_CardFaces_10x10.png para a pasta Assets/ do repositório (carrega sozinho ao reabrir o jogo) ou cole a URL no campo."
-    end
-    if not valid_asset_url(TBDB_G.card_assets.back) then
-      return nil,"Falta o verso. Envie TBDb_CardBack.png para a pasta Assets/ do repositório (carrega sozinho ao reabrir o jogo) ou cole a URL no campo."
+    if not (valid_asset_url(TBDB_G.card_assets.face) and valid_asset_url(TBDB_G.card_assets.back)) then
+      printToAll("TBDb: sem folha de faces/verso em Assets/ -> MODO SEM TEXTURAS (cartas viram blocos com o nome). Envie TBDb_CardFaces_10x10.png e TBDb_CardBack.png para Assets/ e clique em APLICAR VISUAIS para ver as cartas.",{1,0.85,0.3})
     end
     local active_game=TBDB_G.setup and #(TBDB_G.ordem or {})>0 and next(TBDB_G.players or {})~=nil
     if active_game then

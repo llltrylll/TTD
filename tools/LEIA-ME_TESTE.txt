@@ -15,7 +15,10 @@ PASSO A PASSO
   3. Veja o chat. Deve aparecer:
        "TBDb v{VERSAO} carregado..."
        "TBDb: assets automaticos aplicados (N arquivos do GitHub)..."   <- se faltar a folha de cartas, ele diz quais arquivos faltam
-  4. Escolha o mapa na tela inicial e inicie. (Voce como host/admin pode sentar em qualquer cor.)
+  4. Escolha o mapa na tela inicial e clique em INICIAR. Sem as imagens das cartas o jogo AVISA e
+     funciona em MODO SEM TEXTURAS: as cartas viram blocos com o nome escrito (da para testar
+     tapetes, loja, trilha, mao e queima sem nenhuma imagem de carta).
+  5. Para ver os 4 lados de uma vez, mesmo sozinho:   lua TBDB_Teste4()
 
   Alternativa sem o save: abra um jogo seu, Scripting > Global, cole "2_Script_avulso/Global.lua",
   Save & Play. Neste caso as zonas de mao sao as do seu jogo (rode o comando de medicao abaixo).
@@ -29,6 +32,7 @@ CARTAS (uma unica vez)
   com o mesmo nome: a URL muda sozinha (?v=<sha>) e o TTS baixa a versao nova.
 
 COMANDOS DO CONSOLE (tecla ~, digite com "lua " na frente)
+  lua TBDB_Teste4()            inicia a partida com White, Brown, Red e Blue ao mesmo tempo
   lua TBDB_SeatReport()        mede a mesa: onde fica cada mao, distancia ao centro, "OK" ou "APERTADO"
   lua TBDB_MatDiagnostic()     tapetes: posicao esperada x real, tamanho, giro
   lua TBDB_TrilhaInverter()    gira a trilha 180 graus (se aparecer de ponta-cabeca); de novo para voltar

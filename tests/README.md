@@ -17,3 +17,4 @@ texlua Tests/test_loja_trilha_v0512.lua Global.lua
 O mock cobre quatro assentos, arraste para Campo e Cemitério, lojas, terrenos, mapas, 30 espaços de Campo, 36 casas de Trilha (PDF), loja de 6 torres com zona de queima e presença dos pictogramas ASCII nos marcadores físicos e na barra de ações.
 
 O teste de iconografia verifica os 18 desenhos e garante que a tabela contém somente ASCII imprimível. Os testes não substituem sessão no cliente real do TTS.
+- `texlua tests/test_sem_texturas_v0512.lua`: partida sem imagens de cartas (modo sem texturas), `TBDB_Teste4()` e volta das cartas texturizadas.
