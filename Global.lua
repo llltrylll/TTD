@@ -1994,6 +1994,8 @@ local UI_XML = [[
 </Panel>
 </Panel>
 ]]
+-- O XML fica em [[ ]]: ali "\n" e so duas letras. Troca por quebra de linha de verdade nos textos.
+UI_XML = (string.gsub(UI_XML, "\\n", "\n"))
 
 local function vec_num(v, key, idx, fallback)
   if type(v) ~= "table" then return fallback end
