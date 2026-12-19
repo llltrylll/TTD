@@ -12,7 +12,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent.parent
 VERSAO = re.search(r'M\.VERSAO\s*=\s*"([^"]+)"', (ROOT / "Global.lua").read_text(encoding="utf-8")).group(1)
 NOME = f"TBDb_v{VERSAO}_TESTE"
-DIST = 16.0  # distância das zonas de mão ao centro (o layout em cruz precisa de ~13)
+DIST = 27.0  # distância das zonas de mão ao centro (escala 2.0 do layout precisa de ~26.3)
 
 # cor, posição (x, z), rotY: frente=(sen yaw, cos yaw), todos olhando para o centro
 SEATS = [("White", 0, -DIST, 0), ("Brown", 0, DIST, 180), ("Red", -DIST, 0, 90), ("Blue", DIST, 0, 270)]
@@ -22,7 +22,7 @@ def hand_zone(color, x, z, yaw, n):
     return {
         "GUID": f"{0xb00 + n:06x}", "Name": "HandTrigger",
         "Transform": {"posX": x, "posY": 3.0, "posZ": z, "rotX": 0, "rotY": yaw, "rotZ": 0,
-                      "scaleX": 10.0, "scaleY": 4.0, "scaleZ": 1.4},
+                      "scaleX": 18.0, "scaleY": 4.0, "scaleZ": 3.0},
         "Nickname": "", "Description": "", "GMNotes": "", "AltLookAngle": {"x": 0, "y": 0, "z": 0},
         "ColorDiffuse": {"r": 0.5, "g": 0.5, "b": 0.5}, "LayoutGroupSortIndex": 0, "Value": 0,
         "Locked": True, "Grid": True, "Snap": True, "IgnoreFoW": False, "MeasureMovement": False,

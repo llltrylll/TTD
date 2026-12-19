@@ -84,6 +84,8 @@ function printToColor() end
 
 local SOURCE=arg[1] or 'Global.lua'
 dofile(SOURCE)
+TBDB.ESCALA_PADRAO=1  -- geometria de projeto (escala 1); a escala 2 tem teste proprio
+TBDB_G.layout_scale=1
 TBDB_G.card_assets={face='https://example.invalid/TBDb_CardFaces_10x10_v0511.png',back='https://example.invalid/TBDb_CardBack.png'}
 local maps={White='Military Base',Brown='Mythical Shore',Red='Western',Blue='Chaos'}
 assert(TBDB.setup_normal(TBDB_G,{'White','Brown','Red','Blue'},maps,'medio',{White='Soldier lv1',Brown='Scolt lv1',Red='Masckman lv1',Blue='Anarquista lv1'}))

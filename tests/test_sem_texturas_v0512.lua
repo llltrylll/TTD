@@ -98,7 +98,9 @@ function printToColor() end
 
 local SOURCE=arg[1] or 'Global.lua'
 dofile(SOURCE)
-TBDB_G.card_assets={face='',back=''}
+TBDB.ESCALA_PADRAO=1
+TBDB_G.layout_scale=1
+TBDB_G.card_assets={face="",back=""}
 TBDB_G.mat_assets={enabled=false}
 TBDB_UI_Init()
 

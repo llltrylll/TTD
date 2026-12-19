@@ -2049,9 +2049,22 @@ local function seat_frame(pid)
   return f
 end
 
+-- ESCALA DO LAYOUT. Toda a geometria (player_layout, SHOP, trilha) e escrita em
+-- "unidades de projeto" (a escala 1 era miuda: celulas de 0.54). A escala multiplica
+-- posicoes e tamanhos no mundo; alturas (y) nao mudam. Padrao 2.0 (mesa grande, pecas legiveis).
+TBDB.ESCALA_PADRAO = 2.0
+local function layout_scale()
+  local s = tonumber(TBDB_G and TBDB_G.layout_scale) or TBDB.ESCALA_PADRAO
+  if s < 0.25 then s = 0.25 elseif s > 6 then s = 6 end
+  return s
+end
+TBDB.layout_scale = layout_scale
+
 local function local_to_world(pid, dx, dz, y)
   local f = seat_frame(pid)
   local p, r, fw = f.position, f.right, f.forward
+  local S = layout_scale()
+  dx, dz = dx*S, dz*S
   return {
     x=p.x + r.x*dx + fw.x*dz,
     y=(y or CARD_Y),
@@ -2060,7 +2073,8 @@ local function local_to_world(pid, dx, dz, y)
 end
 
 local function table_world(x,z,y)
-  return {x=tonumber(x) or 0,y=tonumber(y) or CARD_Y,z=tonumber(z) or 0}
+  local S = layout_scale()
+  return {x=(tonumber(x) or 0)*S,y=tonumber(y) or CARD_Y,z=(tonumber(z) or 0)*S}
 end
 
 -- Casas da trilha de inimigos, extraídas do PDF (regras.pdf p.4; tools/trilha_pdf.json).
@@ -2171,7 +2185,8 @@ local function world_to_seat(pid, pos)
   local f = seat_frame(pid)
   local dx = pos.x - f.position.x
   local dz = pos.z - f.position.z
-  return dx*f.right.x + dz*f.right.z, dx*f.forward.x + dz*f.forward.z
+  local S = layout_scale()
+  return (dx*f.right.x + dz*f.right.z)/S, (dx*f.forward.x + dz*f.forward.z)/S
 end
 
 local function house_x(pos)
@@ -2824,6 +2839,14 @@ end
 
 local function ensure_block(found, used, key, name, description, color, pos, scale, rotation, opts)
   opts = opts or {}
+  if not opts.scaled then
+    local S = layout_scale()
+    local o3 = {}
+    for k,v in pairs(opts) do o3[k]=v end
+    o3.scaled = true
+    opts = o3
+    scale = {vec_num(scale,"x",1,1)*S, vec_num(scale,"y",2,0.05), vec_num(scale,"z",3,1)*S}
+  end
   if opts.card_face then
     if cards_textured() then
       return ensure_card_object(found,used,key,name,description,pos,scale,rotation,opts)
@@ -3003,7 +3026,8 @@ local function ensure_mat(found, used, key, name, url, pos, size_x, size_z, rota
   used[key] = true
   local yaw = mat_yaw()
   local rot = {x=rotation.x or 0, y=((rotation.y or 0)+yaw)%360, z=rotation.z or 0}
-  local wx, wz = size_x, size_z
+  local S = layout_scale()
+  local wx, wz = size_x*S, size_z*S
   if yaw % 180 == 90 then wx, wz = size_z, size_x end
   local target = {x=wx, y=MAT_THICKNESS, z=wz}
 
@@ -3475,10 +3499,22 @@ local function add_terrain_shop_physical(found,used)
   shared_marker(found,used,"CENTRAL_TERRAIN_MARKET","[PROP]  TERRENOS  |  3 OFERTAS",1.68,SHOP.offer_bar_z,{3.20,0.03,0.16},{r=0.48,g=0.33,b=0.16},18)
 end
 
+-- Chao do jogo: um bloco escuro e liso que cobre a area toda (a mesa padrao do TTS e menor que
+-- quatro jogadores com pecas legiveis). Cartas soltas entre os tapetes ficam sobre ele, nao caem.
+--   lua TBDB_G.ground=false   desliga          lua TBDB_G.ground_size=100   muda o tamanho
+local function add_ground(found,used)
+  if TBDB_G.ground==false then return end
+  local size=tonumber(TBDB_G.ground_size) or 90
+  ensure_block(found,used,"SHARED|GROUND","CHAO DO JOGO","Area de jogo (visual).",
+    {r=0.055,g=0.07,b=0.09},{x=0,y=0.79,z=0},{size,0.06,size},{0,0,0},
+    {locked=true,interactable=false,label="",font_size=10,scaled=true})
+end
+
 function TBDB_UI_Refresh()
   if not TBDB_G then return end
   local found=find_visuals()
   local used={}
+  add_ground(found,used)
   for _,pid in ipairs(TBDB_G.ordem or {}) do
     local P=TBDB_G.players[pid]
     if P then
@@ -3512,6 +3548,20 @@ end
 -- Relatório da mesa real: no console do TTS digite  lua TBDB_SeatReport()
 -- Mostra, por assento, onde está a zona de mão, para onde ela aponta e a que
 -- distância do centro fica. É o dado que define quanto espaço há para a trilha e a loja.
+-- Tamanho das pecas: lua TBDB_Escala(2)  (1 = miudo, 2 = padrao, 3 = bem grande).
+-- Escala maior pede assentos mais longe do centro: rode lua TBDB_SeatReport() depois.
+function TBDB_Escala(valor)
+  local v=tonumber(valor)
+  if not v or v<0.5 or v>4 then
+    printToAll("TBDb: escala atual = "..tostring(TBDB.layout_scale()).."  (use lua TBDB_Escala(2), valores de 0.5 a 4)",{0.7,0.9,1})
+    return
+  end
+  TBDB_G.layout_scale=v
+  destroy_visuals()
+  TBDB_UI_Refresh()
+  printToAll("TBDb: escala do layout = "..tostring(v)..". Rode lua TBDB_SeatReport() para conferir o espaco.",{0.55,1,0.65})
+end
+
 function TBDB_TrilhaInverter()
   TBDB_G.track_rotate180=not (TBDB_G.track_rotate180==true)
   printToAll("TBDb: trilha de inimigos girada 180 graus = "..tostring(TBDB_G.track_rotate180==true).." (rode de novo para voltar).",{0.5,0.9,1})
@@ -3555,7 +3605,7 @@ function TBDB_SeatReport()
       -- Espaço livre: o tabuleiro avança mat_z_max à frente do assento; o centro
       -- pertence à loja (meia-largura em x, meia-profundidade em z).
       local shop_half=(math.abs(fx)>math.abs(fz)) and SHOP.mat_w/2 or SHOP.mat_d/2
-      local need=L.mat_z_max+shop_half+0.30
+      local need=(L.mat_z_max+shop_half+0.30)*layout_scale()
       printToAll(string.format("    espaco: precisa de ate_o_centro >= %.1f; tem %.1f -> %s",need,ahead,
         ahead>=need and "OK" or "APERTADO (tabuleiro invade a loja)"),ahead>=need and {0.5,1,0.6} or {1,0.5,0.3})
     end)
@@ -4191,7 +4241,7 @@ function onObjectDrop(player_color,obj)
   local lx,lz=world_to_seat(pid,pos)
   local L=player_layout(pid)
   local ok,err
-  local in_burn=in_rect(pos.x,pos.z,0,SHOP.burn_z,SHOP.burn_w/2+0.15,SHOP.burn_d/2+0.20)
+  local in_burn=in_rect(pos.x/layout_scale(),pos.z/layout_scale(),0,SHOP.burn_z,SHOP.burn_w/2+0.15,SHOP.burn_d/2+0.20)
   if kind=="MARKET" and in_burn then
     local uid=tonumber(string.match(memo,"^MARKET|(%d+)$"))
     if uid then
@@ -4281,6 +4331,7 @@ local function tbdb_prepare_state(state)
   end
   state.versao = TBDB.VERSAO
   state.trail_len = tonumber(state.trail_len) or TBDB.TRAIL_LEN_PDF
+  state.layout_scale = tonumber(state.layout_scale) or TBDB.ESCALA_PADRAO
   state.players = state.players or {}
   state.ordem = state.ordem or {}
   state.mods = state.mods or {}

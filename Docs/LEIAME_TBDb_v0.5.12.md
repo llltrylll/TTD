@@ -77,3 +77,6 @@ Nada foi testado no TTS real (só mock). O tamanho do botão de rótulo de cada 
 ## Assets automáticos
 Ao carregar, o jogo lista a pasta `Assets/` do GitHub (`llltrylll/TTD`, branch `teste-1`) e aplica sozinho, pelo nome, a folha de faces (`*CardFaces*`), o verso (`*CardBack*`) e os quatro tapetes (`*Tapete_Mao|Base|Trilha|Loja*`). Arquivo novo com o mesmo nome muda de URL sozinho (`?v=sha`). URL digitada à mão na UI tem prioridade. `lua TBDB_AutoAssets()` refaz a busca. Se a folha de cartas/verso não estiverem na pasta, o chat avisa quais faltam.
 Pacote de teste: `python3 tools/empacotar_teste.py` gera `TBDb_v0.5.12_TESTE.zip` (save pronto + Global.lua + LEIA-ME).
+
+## Escala do layout (padrão 2.0)
+A geometria é desenhada em unidades de projeto (escala 1, peças miúdas: casas de 0,54). O jogo multiplica posições e tamanhos por `TBDB_G.layout_scale` (padrão 2.0): casas do Campo/Trilha ~1,1, loja 15,6×11,2. Alturas (y) não mudam. Assentos precisam ficar a ~26,3 do centro (escala 2). Comandos: `lua TBDB_Escala(3)` (0.5 a 4), `lua TBDB_SeatReport()`. Um chão escuro 90×90 (`SHARED|GROUND`) cobre a mesa; `lua TBDB_G.ground=false` o remove.

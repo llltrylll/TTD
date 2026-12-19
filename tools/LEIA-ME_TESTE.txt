@@ -3,7 +3,7 @@ TBDb v{VERSAO} - PACOTE DE TESTE PARA O TABLETOP SIMULATOR
 
 O QUE E
   Um save pronto: ja traz o Global.lua, quatro zonas de mao em CRUZ (White sul, Brown norte,
-  Red oeste, Blue leste, a 16 unidades do centro) e mesa grande. As imagens NAO precisam de URL:
+  Red oeste, Blue leste, a 27 unidades do centro) e mesa grande. As imagens NAO precisam de URL:
   o jogo lista a pasta Assets/ do GitHub (llltrylll/TTD, branch teste-1) e aplica tudo sozinho.
 
 PASSO A PASSO
@@ -33,11 +33,18 @@ CARTAS (uma unica vez)
 
 COMANDOS DO CONSOLE (tecla ~, digite com "lua " na frente)
   lua TBDB_Teste4()            inicia a partida com White, Brown, Red e Blue ao mesmo tempo
+  lua TBDB_Escala(2)           tamanho das pecas (1 = miudo, 2 = padrao, 3 = bem grande); refaz tudo
+  lua TBDB_G.ground=false      tira o chao escuro (a mesa do TTS volta a aparecer)
   lua TBDB_SeatReport()        mede a mesa: onde fica cada mao, distancia ao centro, "OK" ou "APERTADO"
   lua TBDB_MatDiagnostic()     tapetes: posicao esperada x real, tamanho, giro
   lua TBDB_TrilhaInverter()    gira a trilha 180 graus (se aparecer de ponta-cabeca); de novo para voltar
   lua TBDB_G.mat_assets.yaw=180   se a IMAGEM dos tapetes aparecer de cabeca para baixo (0, 90, 180, 270)
   lua TBDB_G.mat_assets.enabled=false   desliga os tapetes (volta aos blocos lisos)
+
+TAMANHO
+  O jogo usa escala 2.0: celulas do Campo e da Trilha com ~1.1, loja de 15.6 x 11.2, mao e cartas
+  maiores. E um chao escuro de 90 x 90 cobre a mesa do TTS (que e pequena para 4 jogadores).
+  Afaste a camera (roda do mouse) para ver tudo; use a tecla 1 para vista de cima.
 
 O QUE CONFERIR (e me mandar prints + o texto do chat)
   [ ] Quatro jogadores nos quatro lados, cada tabuleiro centrado no seu lado, virado para o centro.

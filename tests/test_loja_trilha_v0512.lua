@@ -22,8 +22,11 @@ local function seat(color,x,z,yaw)
   local rx,rz=math.floor(math.cos(a)+0.5),-math.floor(math.sin(a)+0.5)
   return {admin=true,color=color,getHandTransform=transform({x=x,y=0,z=z},{x=0,y=yaw,z=0},{x=rx,y=0,z=rz},{x=fx,y=0,z=fz})}
 end
+-- TBDB_ESC=2 roda a mesma bateria na escala padrao do jogo (2.0, assentos a 27 do centro).
+local ESC=tonumber(os.getenv('TBDB_ESC')) or 1
+local D=(ESC==1) and 16 or 27
 Player={
-  White=seat('White',0,-16,0), Brown=seat('Brown',0,16,180), Red=seat('Red',-16,0,90), Blue=seat('Blue',16,0,270),
+  White=seat('White',0,-D,0), Brown=seat('Brown',0,D,180), Red=seat('Red',-D,0,90), Blue=seat('Blue',D,0,270),
 }
 UI={
   setXml=function(xml) UI.xml=xml end,
@@ -96,6 +99,8 @@ function printToColor() end
 
 local SOURCE=arg[1] or 'Global.lua'
 dofile(SOURCE)
+TBDB.ESCALA_PADRAO=ESC
+TBDB_G.layout_scale=ESC
 TBDB_G.card_assets={face='https://example.invalid/TBDb_CardFaces_10x10_v0511.png',back='https://example.invalid/TBDb_CardBack.png'}
 local maps={White='Military Base',Brown='Mythical Shore',Red='Western',Blue='Chaos'}
 assert(TBDB.setup_normal(TBDB_G,{'White','Brown','Red','Blue'},maps,'medio',{White='Soldier lv1',Brown='Scolt lv1',Red='Masckman lv1',Blue='Anarquista lv1'}))
@@ -117,10 +122,11 @@ end
 local function to_local(pid,x,z)
   local f=Player[pid].getHandTransform()
   local dx,dz=x-f.position.x,z-f.position.z
-  return dx*f.right.x+dz*f.right.z, dx*f.forward.x+dz*f.forward.z
+  return (dx*f.right.x+dz*f.right.z)/ESC, (dx*f.forward.x+dz*f.forward.z)/ESC
 end
 local function to_world(pid,lx,lz,y)
   local f=Player[pid].getHandTransform()
+  lx,lz=lx*ESC,lz*ESC
   return {x=f.position.x+f.right.x*lx+f.forward.x*lz,y=y or 1.4,z=f.position.z+f.right.z*lx+f.forward.z*lz}
 end
 local G=TBDB_G
@@ -133,18 +139,18 @@ local towers=by_prefix('MARKET|')
 assert(#towers==6,'six physical tower slots, got '..#towers)
 for i=1,6 do
   local hit
-  for _,o in ipairs(towers) do if math.abs(o.getPosition().x-SHOP.tower_x[i])<0.001 and math.abs(o.getPosition().z-SHOP.tower_z)<0.001 then hit=o end end
+  for _,o in ipairs(towers) do if math.abs(o.getPosition().x-SHOP.tower_x[i]*ESC)<0.001 and math.abs(o.getPosition().z-SHOP.tower_z*ESC)<0.001 then hit=o end end
   assert(hit,'tower slot '..i..' at its fixed position')
 end
 for i=1,3 do
   local t=G.terrain_shop[i]; assert(not t) -- sem catálogo cadastrado: três vagas vazias
   assert(by_memo('TERRAINSHOP|EMPTY|'..i),'terrain slot '..i)
-  approx(by_memo('TERRAINSHOP|EMPTY|'..i).getPosition().x,SHOP.terrain_x[i],0.001,'terrain x')
+  approx(by_memo('TERRAINSHOP|EMPTY|'..i).getPosition().x,SHOP.terrain_x[i]*ESC,0.001,'terrain x')
 end
 local n_map=#by_prefix('MAPSHOP|'); assert(n_map==3,'three map slots (offers or empty), got '..n_map)
 local burn=by_memo('SHARED|SHOP_BURN'); assert(burn,'shop discard/burn zone exists')
-approx(burn.getPosition().x,0,0.001); approx(burn.getPosition().z,SHOP.burn_z,0.001)
-approx(burn.scale.x,SHOP.burn_w,0.001); approx(burn.scale.z,SHOP.burn_d,0.001)
+approx(burn.getPosition().x,0,0.001); approx(burn.getPosition().z,SHOP.burn_z*ESC,0.001)
+approx(burn.scale.x,SHOP.burn_w*ESC,0.001); approx(burn.scale.z,SHOP.burn_d*ESC,0.001)
 -- nenhuma oferta nem a zona de descarte se sobrepõem
 local function rect(o)
   local sc=o.getScale(); local w,d=sc.x,sc.z
@@ -162,7 +168,7 @@ end end
 local sm=by_memo('SHARED|CENTRAL_MAT'); assert(sm)
 for _,o in ipairs(shop_objs) do
   local r=rect(o)
-  assert(r.x1>=-SHOP.mat_w/2 and r.x2<=SHOP.mat_w/2 and r.z1>=-SHOP.mat_d/2 and r.z2<=SHOP.mat_d/2,'outside the shop mat: '..o.memo)
+  assert(r.x1>=-SHOP.mat_w*ESC/2 and r.x2<=SHOP.mat_w*ESC/2 and r.z1>=-SHOP.mat_d*ESC/2 and r.z2<=SHOP.mat_d*ESC/2,'outside the shop mat: '..o.memo)
 end
 
 -- 2) Queimar torre: pagar o custo, a oferta sai e entra outra; fora da zona nada acontece.
@@ -170,11 +176,11 @@ local function market_uids() local t={} for _,c in ipairs(G.market) do t[c.uid]=
 local card=G.market[2]; local uid=card.uid
 local obj=by_memo('MARKET|'..uid); assert(obj,'physical offer to burn')
 local coins0=G.players.White.coins
-obj.setPosition({x=0,y=1.4,z=0.9}) -- longe da zona de descarte
+obj.setPosition({x=0,y=1.4,z=0.9*ESC}) -- longe da zona de descarte
 onObjectDrop('White',obj)
 assert(market_uids()[uid] and G.players.White.coins==coins0,'dropping outside the burn zone changes nothing')
 obj=by_memo('MARKET|'..uid)
-obj.setPosition({x=0.5,y=1.4,z=SHOP.burn_z})
+obj.setPosition({x=0.5*ESC,y=1.4,z=SHOP.burn_z*ESC})
 onObjectDrop('White',obj)
 assert(not market_uids()[uid],'burned offer left the shop')
 assert(#G.market==6,'a replacement entered the shop (still six)')
@@ -186,11 +192,12 @@ G.players.Brown.coins=0
 local victim
 for _,c in ipairs(G.market) do if (c.custo or 0)>0 then victim=c break end end
 assert(victim,'an offer with a cost exists')
-local vo=by_memo('MARKET|'..victim.uid); vo.setPosition({x=-0.4,y=1.4,z=SHOP.burn_z}); onObjectDrop('Brown',vo)
+local vo=by_memo('MARKET|'..victim.uid); vo.setPosition({x=-0.4*ESC,y=1.4,z=SHOP.burn_z*ESC}); onObjectDrop('Brown',vo)
 assert(market_uids()[victim.uid],'without coins the offer stays in the shop')
 -- queimar é ilimitado por turno
+G.players.Blue.coins=5000 -- as cartas sao sorteadas: dinheiro de sobra para o custo nao tornar o teste instavel
 for k=1,3 do
-  local c=G.market[1]; local o=by_memo('MARKET|'..c.uid); o.setPosition({x=0,y=1.4,z=SHOP.burn_z}); onObjectDrop('Blue',o)
+  local c=G.market[1]; local o=by_memo('MARKET|'..c.uid); o.setPosition({x=0,y=1.4,z=SHOP.burn_z*ESC}); onObjectDrop('Blue',o)
   assert(not market_uids()[c.uid],'burn #'..k..' in the same turn')
 end
 assert(#G.market==6,'shop stays at six after repeated burns')
@@ -198,7 +205,7 @@ assert(#G.market==6,'shop stays at six after repeated burns')
 -- 3) Queimar mapa da loja (se houver oferta de mapa).
 local mapcard=G.map_shop[1]
 if mapcard then
-  local mo=by_memo('MAPSHOP|'..mapcard.uid); mo.setPosition({x=0,y=1.4,z=SHOP.burn_z}); onObjectDrop('White',mo)
+  local mo=by_memo('MAPSHOP|'..mapcard.uid); mo.setPosition({x=0,y=1.4,z=SHOP.burn_z*ESC}); onObjectDrop('White',mo)
   local still=false; for _,c in ipairs(G.map_shop) do if c.uid==mapcard.uid then still=true end end
   assert(not still,'burned map left the map shop')
 end
@@ -243,7 +250,7 @@ end
 for n=1,36 do
   local _,o=cell_label('White',n); local sc=o.getScale(); local p=o.getPosition()
   local lx,lz=to_local('White',p.x,p.z)
-  assert(math.abs(lx-L.track_dx)+sc.x/2<=L.track_scale[1]/2+0.001 and math.abs(lz-L.track_dz)+sc.z/2<=L.track_scale[3]/2+0.001,'cell '..n..' inside the track slab')
+  assert(math.abs(lx-L.track_dx)+sc.x/ESC/2<=L.track_scale[1]/2+0.001 and math.abs(lz-L.track_dz)+sc.z/ESC/2<=L.track_scale[3]/2+0.001,'cell '..n..' inside the track slab')
 end
 -- Mão sem limite de 5 cartas
 for _,pid in ipairs(SEATS) do
@@ -334,7 +341,7 @@ local function tile_world_rect(pid,tile)
   local cx,cz=(tile.x1+tile.x2)/2,(tile.z1+tile.z2)/2
   local w=to_world(pid,cx,cz,0)
   local f=Player[pid].getHandTransform()
-  local hw,hd=(tile.x2-tile.x1)/2,(tile.z2-tile.z1)/2
+  local hw,hd=(tile.x2-tile.x1)/2*ESC,(tile.z2-tile.z1)/2*ESC
   local ex=math.abs(f.right.x)*hw+math.abs(f.forward.x)*hd
   local ez=math.abs(f.right.z)*hw+math.abs(f.forward.z)*hd
   return {x1=w.x-ex,x2=w.x+ex,z1=w.z-ez,z2=w.z+ez}
@@ -342,7 +349,7 @@ end
 local rects={}
 local spans=TBDB.mat_tile_spans(L)
 for _,pid in ipairs(SEATS) do for _,t in ipairs(spans) do rects[#rects+1]={name=pid..'/'..t.id,r=tile_world_rect(pid,t)} end end
-rects[#rects+1]={name='shop',r={x1=-SHOP.mat_w/2,x2=SHOP.mat_w/2,z1=-SHOP.mat_d/2,z2=SHOP.mat_d/2}}
+rects[#rects+1]={name='shop',r={x1=-SHOP.mat_w*ESC/2,x2=SHOP.mat_w*ESC/2,z1=-SHOP.mat_d*ESC/2,z2=SHOP.mat_d*ESC/2}}
 for i=1,#rects do for j=i+1,#rects do assert(not overlap(rects[i].r,rects[j].r),'layout overlap '..rects[i].name..' / '..rects[j].name) end end
 for _,pid in ipairs(SEATS) do
   local f=Player[pid].getHandTransform()
@@ -363,7 +370,7 @@ local printed={}
 function printToAll(msg) printed[#printed+1]=msg end
 TBDB_SeatReport()
 local ok_lines=0; for _,m in ipairs(printed) do if string.find(m,'espaco:',1,true) and string.find(m,'OK',1,true) then ok_lines=ok_lines+1 end end
-assert(ok_lines==4,'every seat has enough room at 16 units from the centre')
+assert(ok_lines==4,'every seat has enough room at '..D..' units from the centre')
 
 -- 7) Assets automáticos: lista da pasta Assets/ do GitHub -> tapetes e cartas sem colar URL.
 do
@@ -404,4 +411,4 @@ do
   G.card_assets={face='',back=''}; TBDB_AutoAssets(); assert(G.card_assets.face=='','network failure leaves manual fields untouched')
   JSON.decode=old_decode; WebRequest=nil
 end
-print('LOJA/TRILHA/CRUZ v0.5.12 PASS: auto assets,: 6 towers + 3 maps + 3 terrains, burn zone (pay, replace, unlimited, no coins), 36-cell PDF track, cross layout')
+print('LOJA/TRILHA/CRUZ v0.5.12 PASS (escala '..ESC..', assentos a '..D..'): auto assets,: 6 towers + 3 maps + 3 terrains, burn zone (pay, replace, unlimited, no coins), 36-cell PDF track, cross layout')
