@@ -11,6 +11,10 @@ M.VERSAO = "0.5.12"
 -- Regras do PDF: loja do meio com 6 torres; trilha de 36 casas (p.4).
 M.MARKET_SIZE = 6
 M.TRAIL_LEN_PDF = 36
+-- Numeração mostrada ao jogador: os inimigos ENTRAM na casa 36 e a trilha TERMINA na casa 1
+-- (pedido do usuário). Internamente pos=1 é a entrada e pos=trail_len o fim; só o número
+-- exibido é invertido: casa_num(pos) = 37 - pos.
+function M.casa_num(pos) return M.TRAIL_LEN_PDF + 1 - (tonumber(pos) or 1) end
 
 -- sorteio (os testes trocam esta função por uma fixa)
 M.rng = function(n) return math.random(n) end
@@ -293,7 +297,7 @@ M.ON_DEATH = {
     local spawned = make_spawned_enemy(G, "Petrified", was_in_pile and 1 or (e.pos or 1), e.wave)
     if spawned then
       insert_track_enemy(P, spawned, 1)
-      say(G, "  Lava invoca Petrified na casa " .. tostring(spawned.pos))
+      say(G, "  Lava invoca Petrified na casa " .. tostring(M.casa_num(spawned.pos)))
     end
   end,
   slime = function(G, P, e, owner, was_in_pile)
@@ -302,7 +306,7 @@ M.ON_DEATH = {
       local spawned = make_spawned_enemy(G, "Goo", pos, e.wave)
       insert_track_enemy(P, spawned, 1)
     end
-    say(G, "  Slime invoca 4 Goo na casa " .. tostring(pos))
+    say(G, "  Slime invoca 4 Goo na casa " .. tostring(M.casa_num(pos)))
   end,
 }
 
@@ -394,7 +398,7 @@ function M.play_tower_trail(G, pid, name, casa)
   t.pos = casa or G.trail_len
   local P = G.players[pid]
   P.trilha_torres[#P.trilha_torres + 1] = t
-  say(G, "[" .. pid .. "] posiciona " .. t.nome .. " na trilha (casa " .. num(t.pos) .. ", HP " .. num(t.hp) .. ")")
+  say(G, "[" .. pid .. "] posiciona " .. t.nome .. " na trilha (casa " .. num(M.casa_num(t.pos)) .. ", HP " .. num(t.hp) .. ")")
   return t
 end
 
@@ -832,9 +836,9 @@ function M.move_phase(G, pid)
     e.pos = house
     if bloqueio then
       contatos[#contatos + 1] = {e = e, tt = bloqueio}
-      say(G, "  " .. e.nome .. " foi bloqueado por " .. bloqueio.nome .. " na casa " .. num(e.pos))
+      say(G, "  " .. e.nome .. " foi bloqueado por " .. bloqueio.nome .. " na casa " .. num(M.casa_num(e.pos)))
     else
-      if mov > 0 then say(G, "  " .. e.nome .. " avança " .. num(mov) .. " (casa " .. num(e.pos) .. ")") end
+      if mov > 0 then say(G, "  " .. e.nome .. " avança " .. num(mov) .. " (casa " .. num(M.casa_num(e.pos)) .. ")") end
       if e.pos >= G.trail_len and not P.eliminado then
         P.eliminado = true
         say(G, "  !!! " .. e.nome .. " chegou ao fim da trilha: " .. pid .. " está ELIMINADO !!!")
@@ -871,7 +875,7 @@ function M.move_phase(G, pid)
               clone.hp = clone.hp_max
               clone.st = {evasivo = 0, barreira = 0}
               P.trilha[#P.trilha + 1] = clone
-              say(G, "  " .. e.nome .. " infectou: surgiu uma cópia na casa " .. num(clone.pos))
+              say(G, "  " .. e.nome .. " infectou: surgiu uma cópia na casa " .. num(M.casa_num(clone.pos)))
             end
           end
         end
@@ -1006,7 +1010,7 @@ function M.afastar(G, pid, idx)
     if (a.pos or 1)==(b.pos or 1) then return (a.uid or 0)<(b.uid or 0) end
     return (a.pos or 1)>(b.pos or 1)
   end)
-  say(G, "  " .. e.nome .. " foi afastado para a primeira casa da trilha")
+  say(G, "  " .. e.nome .. " foi afastado para a entrada da trilha (casa 36)")
   return true
 end
 
@@ -1317,7 +1321,7 @@ function M.draw_hand(G, pid, amount, allow_reshuffle)
     P.hand[#P.hand + 1] = table.remove(P.deck)
     drawn = drawn + 1
   end
-  say(G, "[" .. pid .. "] comprou " .. tostring(drawn) .. " carta(s); mão " .. tostring(#P.hand) .. "/5")
+  say(G, "[" .. pid .. "] comprou " .. tostring(drawn) .. " carta(s); mão " .. tostring(#P.hand))
   return drawn
 end
 
@@ -2082,11 +2086,11 @@ local function player_layout(pid)
     field_board_scale={6.90,0.045,2.18},
     enemy_scale={0.45,0.075,0.51},
     track_card_scale={0.44,0.07,0.50},
-    mat_x_min=-3.80, mat_x_max=3.80, mat_z_min=1.80, mat_z_max=8.40,
+    mat_x_min=-3.80, mat_x_max=3.80, mat_z_min=1.80, mat_z_max=8.95,
     -- Trilha do PDF: peça própria ao lado direito do tabuleiro.
     track_cols=11, track_rows=7, track_x_step=0.62, track_z_step=0.65,
     track_gap=0.50, track_tile_w=7.50, track_tile_d=5.10,
-    track_scale={6.95,0.045,4.60},
+    track_scale={6.95,0.045,4.60}, track_cell_scale={0.54,0.04,0.59},
   }
   L.track_dx=L.mat_x_max+L.track_gap+L.track_tile_w/2
   L.track_dz=L.mat_z_min+L.track_tile_d/2
@@ -2094,22 +2098,34 @@ local function player_layout(pid)
   return L
 end
 
--- Centro (dx,dz locais ao assento) da casa n da trilha, 1..36.
+-- Geometria: TRAIL_PDF[i] é a i-ésima casa NO DESENHO DO PDF (i=1 embaixo à esquerda, i=36 em
+-- cima à esquerda). Os inimigos entram na casa 36 do desenho e terminam na 1 (pedido do usuário),
+-- então a casa de jogo n (pos=1 entrada) fica na célula 37-n do desenho e exibe o número 37-n.
+local function track_geo_index(n)
+  return #TRAIL_PDF+1-math.max(1,math.min(#TRAIL_PDF,tonumber(n) or 1))
+end
+-- Centro (dx,dz locais ao assento) da casa de jogo n (pos), 1..36.
 local function track_cell_xz(L,n)
-  local cell=TRAIL_PDF[math.max(1,math.min(#TRAIL_PDF,tonumber(n) or 1))]
+  local cell=TRAIL_PDF[track_geo_index(n)]
   local x=L.track_dx+(cell[2]-(L.track_cols-1)/2)*L.track_x_step
   local z=L.track_dz+((L.track_rows-1)/2-cell[1])*L.track_z_step
+  if TBDB_G and TBDB_G.track_rotate180==true then x,z=2*L.track_dx-x,2*L.track_dz-z end
   return x,z
 end
 TBDB.track_cell_xz = track_cell_xz
--- Direção da seta (frente = longe do jogador) da casa n para a n+1.
-local function track_arrow(n)
-  local a,b=TRAIL_PDF[n],TRAIL_PDF[n+1]
-  if not a or not b then return "X" end
-  if b[2]>a[2] then return ">" elseif b[2]<a[2] then return "<" end
-  if b[1]<a[1] then return "^" end
-  return "v"
+TBDB.track_geo_index = track_geo_index
+-- Direção da seta (frente = longe do jogador) da casa de jogo n para a n+1 (n+1 = célula anterior do desenho).
+local function track_arrow(n,total)
+  if n>=(total or #TRAIL_PDF) then return "X" end
+  local a,b=TRAIL_PDF[track_geo_index(n)],TRAIL_PDF[track_geo_index(n+1)]
+  local g
+  if b[2]>a[2] then g=">" elseif b[2]<a[2] then g="<" elseif b[1]<a[1] then g="^" else g="v" end
+  if TBDB_G and TBDB_G.track_rotate180==true then
+    g=({[">"]="<",["<"]=">",["^"]="v",["v"]="^"})[g]
+  end
+  return g
 end
+TBDB.track_arrow = track_arrow
 
 -- Loja central (coordenadas do mundo; centro da mesa = 0,0). Seis torres,
 -- três mapas, três terrenos e uma zona de descarte onde se paga para queimar.
@@ -2597,7 +2613,7 @@ local ASCII_ZONE_ICONS = {
   },
   track = {
     "o---->o---->o",
-    "[20 HOUSES]",
+    "[36 HOUSES]",
   },
   map = {
     ".----.",
@@ -2708,67 +2724,30 @@ local function add_text_label(obj,label,font_size,font_color,card_face)
   end
 end
 
-local function add_track_grid_buttons(obj,opts)
-  opts=opts or {}
-  local total=tonumber(opts.track_total) or #TRAIL_PDF
-  local L=player_layout("White")
+-- Rótulo de uma casa (Campo ou Trilha): UM botão no CENTRO do bloco da própria casa.
+-- Antes os números eram botões espalhados num bloco grande, posicionados em coordenadas
+-- locais do bloco: um caminho diferente do usado pelas cartas e que o teste não conseguia
+-- confirmar (e que pode sair espelhado no TTS). Agora cada casa é um objeto nativo colocado
+-- por local_to_world, exatamente como as cartas que caem nela.
+-- Título decorativo sobre a placa (Campo/Trilha). É só texto: a posição das casas NÃO depende dele.
+local function add_title_button(obj,t)
   local top_y=0.04
   pcall(function() top_y=(tonumber(obj.getScale().y) or 0.05)*0.5+0.012 end)
-  for n=1,math.min(total,#TRAIL_PDF) do
-    local cell=TRAIL_PDF[n]
-    local x=(cell[2]-(L.track_cols-1)/2)*L.track_x_step
-    local z=((L.track_rows-1)/2-cell[1])*L.track_z_step
-    local arrow=(n==total) and "X" or track_arrow(n)
-    local first,last=(n==1),(n==total)
-    pcall(function()
-      obj.createButton({
-        click_function="TBDB_UI_NoOp",function_owner=Global,
-        label=string.format("%02d",n).."\n"..arrow,position={x,top_y,z},width=195,height=215,font_size=30,
-        color=last and {r=0.30,g=0.10,b=0.10,a=0.95} or (first and {r=0.10,g=0.24,b=0.14,a=0.95} or {r=0.20,g=0.16,b=0.12,a=0.90}),
-        font_color={r=0.98,g=0.88,b=0.68,a=1},
-        tooltip=first and "Casa 1: ENTRADA dos inimigos" or (last and "Casa "..n..": FIM da trilha (um inimigo aqui desclassifica o jogador)" or "Casa "..n.." da trilha dos inimigos"),
-      })
-    end)
-  end
-  -- Título na área vazia da grade (linha 3, colunas 0..8).
   pcall(function()
     obj.createButton({click_function="TBDB_UI_NoOp",function_owner=Global,
-      label=ascii_art("track").."\nTRILHA DE INIMIGOS  |  "..tostring(total).." CASAS",
-      position={(3.5-(L.track_cols-1)/2)*L.track_x_step,top_y,0},width=1900,height=310,
-      font_size=18,color={r=0.10,g=0.12,b=0.15,a=0.97},
-      font_color={r=0.98,g=0.95,b=0.88,a=1},tooltip="Caminho dos inimigos como no PDF: entram na casa 1 e seguem as setas até a casa final"})
+      label=t.label,position={t.x or 0,top_y,t.z or 0},width=t.w,height=t.h,font_size=t.font,
+      color={r=0.07,g=0.12,b=0.10,a=0.96},font_color={r=0.88,g=0.97,b=0.88,a=1},tooltip=t.tooltip or ""})
   end)
 end
 
-local function add_field_grid_buttons(obj,opts)
-  opts=opts or {}
-  local cols,rows=10,3
-  local dx=tonumber(opts.field_x_step) or 0.62
-  local dz=tonumber(opts.field_z_step) or 0.70
+local function add_cell_label(obj,label,font_size,font_color)
   local top_y=0.04
   pcall(function() top_y=(tonumber(obj.getScale().y) or 0.05)*0.5+0.012 end)
-  for row=1,rows do
-    for col=1,cols do
-      local index=(row-1)*cols+col
-      local x=(col-(cols+1)/2)*dx
-      local z=(row-(rows+1)/2)*dz
-      pcall(function()
-        obj.createButton({click_function="TBDB_UI_NoOp",function_owner=Global,
-          label=string.format("%02d",index),position={x,top_y,z},
-          width=185,height=175,font_size=31,
-          color={r=0.09,g=0.18,b=0.15,a=0.76},
-          font_color={r=0.72,g=0.91,b=0.79,a=1},
-          tooltip="Espaço "..index.." do Campo. Arraste uma torre para cá."})
-      end)
-    end
-  end
   pcall(function()
     obj.createButton({click_function="TBDB_UI_NoOp",function_owner=Global,
-      label=ascii_art("field").."\nCAMPO  |  30 ESPAÇOS  |  3 x 10",position={0,top_y,-1.12},
-      width=1650,height=160,font_size=17,
-      color={r=0.07,g=0.12,b=0.10,a=0.96},
-      font_color={r=0.88,g=0.97,b=0.88,a=1},
-      tooltip="Local para as cartas utilizadas durante o turno"})
+      label=tostring(label or ""),position={0,top_y,0},width=420,height=230,
+      font_size=font_size or 26,color={r=0,g=0,b=0,a=0},
+      font_color=font_color or {r=0.98,g=0.88,b=0.68,a=1},tooltip=""})
   end)
 end
 
@@ -2807,10 +2786,10 @@ local function apply_block_properties(obj,key,name,description,color,pos,scale,r
   pcall(function() obj.locked=opts.locked==true end)
   pcall(function() obj.interactable=opts.interactable~=false end)
   clear_object_buttons(obj)
-  if opts.track_grid then
-    add_track_grid_buttons(obj,opts)
-  elseif opts.field_grid then
-    add_field_grid_buttons(obj,opts)
+  if opts.cell_label then
+    add_cell_label(obj,opts.cell_label,opts.font_size,opts.font_color)
+  elseif opts.title then
+    add_title_button(obj,opts.title)
   elseif opts.action_bar then
     add_action_bar_buttons(obj)
   else
@@ -3158,14 +3137,35 @@ local function set_field_slot(P,group,slot)
   return true
 end
 
+-- Gira a trilha 180° em torno do seu centro (se, no TTS, ela aparecer de ponta-cabeça).
+-- Console do TTS:  lua TBDB_TrilhaInverter()
+local function track_flipped() return TBDB_G and TBDB_G.track_rotate180==true end
+
 local function add_player_track(found,used,pid,P)
   local L=player_layout(pid)
   local total=math.max(1,math.min(#TRAIL_PDF,tonumber(TBDB_G.trail_len) or TBDB.TRAIL_LEN_PDF))
+  local rot=seat_rotation(pid)
   ensure_block(found,used,"TRACKBOARD|"..pid,"TRILHA DOS INIMIGOS DE "..pid,
     tostring(total).." casas no caminho do PDF. Arraste torres com HP para as casas numeradas.",
-    {r=0.23,g=0.19,b=0.14},local_to_world(pid,L.track_dx,L.track_dz,1.00),
-    L.track_scale,seat_rotation(pid),
-    {locked=true,interactable=false,track_grid=true,track_total=total})
+    {r=0.16,g=0.14,b=0.12},local_to_world(pid,L.track_dx,L.track_dz,1.00),
+    L.track_scale,rot,{locked=true,interactable=false,label=""})
+  -- uma peça nativa por casa, na mesma posição em que inimigos e torres são colocados
+  for n=1,total do
+    local cx,cz=track_cell_xz(L,n)
+    local arrow=track_arrow(n,total)
+    local tint=(n==1) and {r=0.10,g=0.30,b=0.17} or ((n==total) and {r=0.38,g=0.12,b=0.12} or {r=0.24,g=0.19,b=0.14})
+    local tip=(n==1) and "ENTRADA dos inimigos" or ((n==total) and "FIM da trilha: um inimigo aqui desclassifica o jogador" or "casa da trilha")
+    ensure_block(found,used,"TRACKCELL|"..pid.."|"..n,"CASA "..TBDB.casa_num(n).." DA TRILHA",
+      "Casa "..TBDB.casa_num(n).." | "..tip,tint,local_to_world(pid,cx,cz,1.03),
+      L.track_cell_scale,rot,{locked=true,interactable=false,cell_label=string.format("%02d\n%s",TBDB.casa_num(n),arrow),font_size=24})
+  end
+  do -- título na área vazia da grade (linha 3), longe das casas de cantos
+    local tx,tz=L.track_dx+(4-(L.track_cols-1)/2)*L.track_x_step,L.track_dz
+    if track_flipped() then tx,tz=2*L.track_dx-tx,2*L.track_dz-tz end
+    ensure_block(found,used,"TRACKTITLE|"..pid,"TRILHA","TRILHA DE INIMIGOS",
+      {r=0.10,g=0.12,b=0.15},local_to_world(pid,tx,tz,1.03),{4.20,0.035,0.62},rot,
+      {locked=true,interactable=false,label=ascii_art("track").."\nTRILHA DE INIMIGOS  |  "..total.." CASAS",font_size=17})
+  end
   local per_cell={}
   for _,e in ipairs(P.trilha or {}) do
     local house=math.max(1,math.min(total,tonumber(e.pos) or 1))
@@ -3174,7 +3174,7 @@ local function add_player_track(found,used,pid,P)
     z=z+(per_cell[house]-1)*0.06
     local key="ENEMY|"..pid.."|"..tostring(e.uid)
     local status="HP "..tostring(e.hp or 0).."/"..tostring(e.hp_max or e.hp or 0)
-      .." | ARM "..tostring(e.armadura or 0).." | CASA "..tostring(house)
+      .." | ARM "..tostring(e.armadura or 0).." | CASA "..tostring(TBDB.casa_num(house))
     local selected=(P.target_uid==e.uid)
     ensure_block(found,used,key,e.nome,"INIMIGO | "..e.nome.."\n"..status,
       {r=1,g=1,b=1},local_to_world(pid,x,z,1.26),L.enemy_scale,seat_rotation(pid),
@@ -3197,13 +3197,17 @@ local function add_hand(found,used,pid,P)
   local L=player_layout(pid)
   local cards=P.hand or {}
   local count=#cards
+  -- A mão não tem limite: 5 é só a compra inicial/de fim de turno. Até 7 cartas ficam
+  -- lado a lado; acima disso o leque se comprime para caber sempre na moldura da mão
+  -- (passo = 5,8/(n-1)), e cada carta fica um pouco mais alta que a anterior para a
+  -- sobreposição ser estável (a última carta fica por cima).
   local step=L.hand_step
   if count>1 then step=math.min(step,5.8/(count-1)) end
   for i,card in ipairs(cards) do
     local key="CARD|"..pid.."|"..tostring(card.uid)
     local x=L.hand_dx+(i-(count+1)/2)*step
     ensure_block(found,used,key,card.nome,"MÃO DE "..pid.." | "..card.nome.." | "..tostring(card.tipo),
-      {r=1,g=1,b=1},local_to_world(pid,x,L.hand_dz,1.34),L.hand_scale,seat_rotation(pid),
+      {r=1,g=1,b=1},local_to_world(pid,x,L.hand_dz,1.34+(i-1)*0.012),L.hand_scale,seat_rotation(pid),
       {locked=false,interactable=true,label=card_label(card),font_size=68,card_face=true,selectable=true})
   end
 end
@@ -3214,7 +3218,20 @@ local function add_field(found,used,pid,P)
     "Campo original: 30 espaços em 3 linhas de 10.",{r=0.13,g=0.25,b=0.18},
     local_to_world(pid,L.field_dx,(L.field_rows[1]+L.field_rows[3])*0.5,1.00),
     L.field_board_scale,seat_rotation(pid),
-    {locked=true,interactable=false,field_grid=true,field_x_step=L.field_x_step,field_z_step=L.field_rows[2]-L.field_rows[1]})
+    {locked=true,interactable=false,label=""})
+  -- título nativo logo além da borda do campo (longe do jogador)
+  ensure_block(found,used,"FIELDTITLE|"..pid,"CAMPO","Local para as cartas utilizadas durante o turno",
+    {r=0.10,g=0.14,b=0.12},local_to_world(pid,L.field_dx,L.field_rows[3]+0.375+0.06+0.40,1.03),
+    {3.90,0.035,0.80},seat_rotation(pid),
+    {locked=true,interactable=false,label=ascii_art("field").."\nCAMPO  |  30 ESPAÇOS  |  3 x 10",font_size=17})
+  -- uma peça nativa por espaço, na mesma posição onde a carta daquele espaço é colocada
+  for slot=1,30 do
+    local cx,cz=field_slot_coords(L,slot)
+    ensure_block(found,used,"FIELDCELL|"..pid.."|"..slot,"ESPAÇO "..slot.." DO CAMPO",
+      "Espaço "..slot.." de 30 do campo (3 linhas de 10)",{r=0.10,g=0.20,b=0.15},
+      local_to_world(pid,cx,cz,1.03),L.field_scale,seat_rotation(pid),
+      {locked=true,interactable=false,cell_label=string.format("%02d",slot),font_size=22,font_color={r=0.70,g=0.85,b=0.75,a=1}})
+  end
   local entries={}
   for _,t in ipairs(P.campo or {}) do entries[#entries+1]={kind="tower",card=t._card_instance or t,source=t,group=P.campo} end
   for _,card in ipairs(P.used or {}) do entries[#entries+1]={kind="resource",card=card,source=card,group=P.used} end
@@ -3451,6 +3468,12 @@ end
 -- Relatório da mesa real: no console do TTS digite  lua TBDB_SeatReport()
 -- Mostra, por assento, onde está a zona de mão, para onde ela aponta e a que
 -- distância do centro fica. É o dado que define quanto espaço há para a trilha e a loja.
+function TBDB_TrilhaInverter()
+  TBDB_G.track_rotate180=not (TBDB_G.track_rotate180==true)
+  printToAll("TBDb: trilha de inimigos girada 180 graus = "..tostring(TBDB_G.track_rotate180==true).." (rode de novo para voltar).",{0.5,0.9,1})
+  if TBDB_UI_Refresh then TBDB_UI_Refresh() end
+end
+
 function TBDB_SeatReport()
   printToAll("TBDb: relatório dos assentos (x, z em unidades do TTS)",{0.7,0.9,1})
   for _,pid in ipairs({"White","Brown","Red","Blue"}) do

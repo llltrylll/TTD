@@ -23,11 +23,11 @@ SEATS = {  # mesmos quadros do teste: frente=(sen y, cos y), direita=(cos y, -se
     "Red": ((-16, 0), (0, -1), (1, 0)),
     "Blue": ((16, 0), (0, 1), (-1, 0)),
 }
-X1, X2, Z1, Z2 = -3.80, 11.80, 1.80, 8.40   # tapete do jogador + trilha (layout em cruz)
+X1, X2, Z1, Z2 = -3.80, 11.80, 1.80, 8.95   # tapete do jogador + trilha (layout em cruz)
 COLORS = {
     "ACTIONBAR": (26, 43, 59), "PILE": (56, 64, 79), "MAPSLOT": (61, 51, 79),
     "MAPINVZONE": (48, 56, 84), "TERRAINSLOT": (102, 74, 41), "TERRAININVZONE": (97, 71, 36),
-    "FIELDBOARD": (33, 92, 133), "TRACKBOARD": (56, 66, 77), "PLAYERHEADER": (28, 51, 69),
+    "FIELDBOARD": (22, 54, 40), "TRACKBOARD": (36, 31, 26), "FIELDCELL": (26, 51, 38), "TRACKCELL": (61, 48, 36), "PLAYERHEADER": (28, 51, 69),
     "CARD": (38, 82, 133), "DECKTOP": (38, 82, 133), "MARKET": (64, 82, 120),
     "MAPSHOP": (61, 51, 79), "TERRAINSHOP": (102, 74, 41), "SHARED": (30, 77, 115),
 }
@@ -68,29 +68,36 @@ def seat_composite(items, scale):
         y1 = (Z2 - it["z"] - it["d"] / 2) * scale
         y2 = (Z2 - it["z"] + it["d"] / 2) * scale
         d.rectangle([x1, y1, x2, y2], fill=color_for(it["memo"]), outline=(120, 135, 150))
-        if it["memo"].startswith("TRACKBOARD|"):
-            draw_track_cells(d, it, scale, x1, y1)
+        label_cell(d, it, x1, y1, x2, y2, scale)
     return img
 
 
-def draw_track_cells(d, board, scale, bx1, by1):
-    """Desenha as 36 casas numeradas (botões nativos) com as setas, como no jogo."""
-    cells = json.load(open(ROOT / "tools" / "trilha_pdf.json"))["casas"]
-    pitch_x, pitch_z = 0.62, 0.65
+_TRAIL = None
+
+
+def label_cell(d, it, x1, y1, x2, y2, scale):
+    """Número (e seta) de cada casa do Campo/Trilha, como o botão central do bloco nativo."""
+    global _TRAIL
+    kind = it["memo"].split("|")[0]
+    if kind not in ("TRACKCELL", "FIELDCELL"):
+        return
+    n = int(it["memo"].split("|")[-1])
     f = ImageFont.truetype(FONT, max(9, round(scale * 0.17)))
-    arrows = {}
-    for a, b in zip(cells, cells[1:]):
-        arrows[a["n"]] = ">" if b["coluna"] > a["coluna"] else "<" if b["coluna"] < a["coluna"] else "^" if b["linha"] < a["linha"] else "v"
-    arrows[cells[-1]["n"]] = "X"
-    for c in cells:
-        cx = board["x"] + (c["coluna"] - 5) * pitch_x
-        cz = board["z"] + (3 - c["linha"]) * pitch_z
-        x = (cx - X1) * scale
-        y = (Z2 - cz) * scale
-        w, h = pitch_x * scale * 0.40, pitch_z * scale * 0.40
-        col = (26, 61, 36) if c["n"] == 1 else (77, 26, 26) if c["n"] == len(cells) else (51, 41, 31)
-        d.rectangle([x - w, y - h, x + w, y + h], fill=col, outline=(120, 100, 70))
-        d.text((x, y), f"{c['n']:02d}\n{arrows[c['n']]}", font=f, fill=(250, 224, 173), anchor="mm", align="center")
+    if kind == "TRACKCELL":
+        # n = casa de jogo (pos); o número exibido é 37-n (entrada 36, fim 01)
+        if _TRAIL is None:
+            _TRAIL = json.load(open(ROOT / "tools" / "trilha_pdf.json"))["casas"]
+        shown = len(_TRAIL) + 1 - n
+        text = f"{shown:02d}"
+        if n == len(_TRAIL):
+            arrow = "X"
+        else:
+            a, b = _TRAIL[shown - 1], _TRAIL[shown - 2]
+            arrow = ">" if b["coluna"] > a["coluna"] else "<" if b["coluna"] < a["coluna"] else "^" if b["linha"] < a["linha"] else "v"
+        text += "\n" + arrow
+    else:
+        text = f"{n:02d}"
+    d.text(((x1 + x2) / 2, (y1 + y2) / 2), text, font=f, fill=(250, 224, 173), anchor="mm", align="center")
 
 
 def main():

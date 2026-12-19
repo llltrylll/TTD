@@ -109,8 +109,10 @@ local function by_memo_prefix(prefix)
   return out
 end
 local track_boards=by_memo_prefix('TRACKBOARD|')
-assert(#track_boards==4,'one shared physical track board per player, not twenty separate empty blocks')
-for _,board in ipairs(track_boards) do assert(#board.buttons==37,'each track board displays the 36 numbered cells of the PDF path plus a title') end
+assert(#track_boards==4,'one track slab per player')
+assert(#by_memo_prefix('TRACKCELL|')==4*36,'36 native cells per player track (PDF)')
+assert(#by_memo_prefix('FIELDCELL|')==4*30,'30 native cells per player field')
+for _,board in ipairs(track_boards) do assert(#board.buttons==0,'the track slab carries no positional buttons; each cell is its own native object') end
 assert(#by_memo_prefix('TRACK|')==0,'empty track cells must not spawn separate physical blocks')
 local enemies=by_memo_prefix('ENEMY|White|')
 assert(#enemies==15,'all 15 enemies are rendered')
@@ -276,8 +278,8 @@ end
 for _,pid in ipairs({'White','Brown','Red','Blue'}) do
   local fields=by_memo_prefix('FIELDBOARD|'..pid)
   local tracks=by_memo_prefix('TRACKBOARD|'..pid)
-  assert(#fields==1 and #fields[1].buttons==31,'each player has one 3x10 Field with 30 numbered cells')
-  assert(#tracks==1 and #tracks[1].buttons==37,'each player has one 36-house PDF track')
+  assert(#fields==1 and #by_memo_prefix('FIELDCELL|'..pid..'|')==30,'each player has one 3x10 Field with 30 native cell objects')
+  assert(#tracks==1 and #by_memo_prefix('TRACKCELL|'..pid..'|')==36,'each player has one 36-house PDF track made of 36 native cells')
   local piles=by_memo_prefix('PILE|'..pid..'|')
   assert(#piles==5,'Deck, cemetery, innovation, invocation and Extras have five distinct physical zones')
   local icon_checks={
@@ -301,12 +303,14 @@ for _,pid in ipairs({'White','Brown','Red','Blue'}) do
   assert(terrain_inventory_zone and object_has_button_label(terrain_inventory_zone,'+----+'),'terrain inventory uses its property ASCII pictogram')
   assert(active_terrain_zone and object_has_button_label(active_terrain_zone,'+----+'),'active terrain slot uses its property ASCII pictogram')
   assert(empty_map_zone and object_has_button_label(empty_map_zone,'.----.'),'empty map slot uses its folded-map ASCII pictogram')
-  local field_title=nil
-  for _,button in ipairs(fields[1].buttons) do if string.find(button.label or '','CAMPO',1,true) then field_title=button.label break end end
-  assert(field_title and string.find(field_title,'/T|',1,true),'Field header uses its ASCII tower pictogram')
-  local track_title=nil
-  for _,button in ipairs(tracks[1].buttons) do if string.find(button.label or '','TRILHA',1,true) then track_title=button.label break end end
-  assert(track_title and string.find(track_title,'o---->o---->o',1,true),'Track header uses its ASCII route pictogram')
+  assert(#fields[1].buttons==0 and #tracks[1].buttons==0,'field and track slabs carry no positional buttons')
+  local function has_label(memo,needle)
+    for _,obj in ipairs(registry) do
+      if obj.memo==memo then for _,b in ipairs(obj.buttons) do if string.find(b.label or '',needle,1,true) then return true end end end
+    end
+  end
+  assert(has_label('TRACKTITLE|'..pid,'o---->o---->o') and has_label('TRACKTITLE|'..pid,'TRILHA'),'track header is a native block with its ASCII route pictogram')
+  assert(has_label('FIELDTITLE|'..pid,'/T|') and has_label('FIELDTITLE|'..pid,'CAMPO'),'field header is a native block with its ASCII tower pictogram')
   local action_zone=nil
   for _,obj in ipairs(registry) do if obj.memo=='ACTIONBAR|'..pid then action_zone=obj break end end
   assert(action_zone and #action_zone.buttons==5,'five physical action icons are present for '..pid)
@@ -366,7 +370,7 @@ TBDB_UI_Refresh()
 local white_slot_pos=tower_obj.getPosition(); local white_expected=to_world('White',-2.79,6.35,1.36)
 assert(math.abs(white_slot_pos.x-white_expected.x)<0.02 and math.abs(white_slot_pos.z-white_expected.z)<0.02,'physical tower card snaps to the exact center of Field slot 01')
 local field_board=by_memo_prefix('FIELDBOARD|White')[1]
-assert(field_board and #field_board.buttons==31,'30 fixed field cells persist after the tower is placed')
+assert(field_board and #by_memo_prefix('FIELDCELL|White|')==30,'30 fixed field cells persist after the tower is placed')
 
 -- Each of the other three orientations must accept a tower in its own local slot 01.
 for _,pid in ipairs({'Brown','Red','Blue'}) do

@@ -34,7 +34,7 @@ for key in ("evolve", "coin", "buy", "skull", "damage"):
     if f'ascii_art("{key}")' not in source:
         raise SystemExit(f"Action icon '{key}' is not attached to a physical action")
 
-if 'label=ascii_art("field")' not in source or 'label=ascii_art("track")' not in source:
+if 'label=ascii_art("field")' not in source or 'ascii_art("track")' not in source:
     raise SystemExit("Field and Track headings must render their own ASCII icons")
 if "TBDb FIELD HQ" not in source or "AUXÍLIO DA MESA" not in source:
     raise SystemExit("Auxiliary HUD must retain its title and field-manual identity")

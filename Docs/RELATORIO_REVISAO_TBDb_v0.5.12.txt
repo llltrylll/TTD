@@ -30,11 +30,20 @@ TESTES EXECUTADOS (todos PASS)
   um jogador em cada ponto cardeal; relatório de assento OK.
 - Mutação (o teste falha quando deveria): casa do caminho deslocada; área de queima deslocada 1,5.
 
+AJUSTES DA 2a RODADA
+- Trilha: numeração invertida a pedido (entrada = casa 36, fim = casa 01). Interno: pos=1 entrada;
+  exibido = 37 - pos (TBDB.casa_num), também no log do motor.
+- Casas da Trilha (36) e do Campo (30) agora são objetos nativos posicionados por local_to_world, com
+  rótulo central (add_cell_label). Fim dos botões posicionais em bloco grande (não verificáveis no mock).
+  Títulos CAMPO/TRILHA viraram blocos nativos (FIELDTITLE, TRACKTITLE); mat_z_max passou a 8,95.
+- TBDB_TrilhaInverter(): gira a trilha 180° se o TTS a mostrar de ponta-cabeça.
+- Mão sem limite: removido "mão N/5" do log; leque comprimido e camadas em y; teste com 15 ou mais cartas na mão nos 4 assentos.
+- Contagem no mock: 403 objetos físicos (TRACKCELL 4x36, FIELDCELL 4x30).
+
 O QUE NÃO FOI VERIFICADO (só mock)
 - Nada rodou no TTS real. Distância real dos assentos ao centro é desconhecida: precisa de
-  8,4 + meia-loja + 0,3 (cerca de 11,5 a 12,6). Se a mesa for menor, o tabuleiro invade a loja.
-- Posição dos botões da trilha: seguem a mesma convenção dos botões antigos de Campo/Trilha
-  (posição local do bloco). Se o TTS multiplicar pela escala do bloco, saem deslocados: conferir.
+  8,95 + meia-loja + 0,3 (cerca de 12,1 a 13,2). Se a mesa for menor, o tabuleiro invade a loja.
+- Tamanho do texto no rótulo de cada casa (um botão central): usa a fórmula dos demais rótulos.
 - Orientação da imagem (yaw 180 se invertida); tamanho do Custom_Tile é medido em runtime.
 - PNGs só carregam depois de publicados na branch teste-1.
 - Cartas da loja usam rotação 0: jogadores de outros lados as veem giradas (mesa compartilhada).

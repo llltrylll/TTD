@@ -6,9 +6,9 @@ O tapete é só uma **camada visual** sob os objetos nativos do TTS. Nesta vers�
 
 Cada jogador fica no **seu lado da mesa** (N, S, L, O), com o tabuleiro **centrado no eixo do assento** e virado para o centro. Nada de pinwheel conectado. O centro é da loja.
 
-- O ponto de partida é sempre a zona de mão real do jogador (`getHandTransform`). O tabuleiro avança até **8,4** unidades à frente da mão (`mat_z_max`).
+- O ponto de partida é sempre a zona de mão real do jogador (`getHandTransform`). O tabuleiro avança até **8,95** unidades à frente da mão (`mat_z_max`).
 - A **trilha é uma peça própria ao lado direito** do tabuleiro (7,50 x 5,10, folga 0,50), para não pedir profundidade extra.
-- **Distância necessária do assento ao centro:** `8,4 + meia-loja (2,8 ou 3,9) + 0,3`, ou seja, cerca de 11,5 a 12,6. Rode `lua TBDB_SeatReport()` no console do TTS: cada assento imprime `espaco: ... OK` ou `APERTADO`.
+- **Distância necessária do assento ao centro:** `8,95 + meia-loja (2,8 ou 3,9) + 0,3`, ou seja, cerca de 12,1 a 13,2. Rode `lua TBDB_SeatReport()` no console do TTS: cada assento imprime `espaco: ... OK` ou `APERTADO`.
 
 ## Loja central (coordenadas do mundo, centro da mesa em 0,0)
 
@@ -24,10 +24,17 @@ Tapete da loja: 7,80 x 5,60. As posições estão em `TBDB.SHOP_LAYOUT` (um só 
 
 **Queimar:** arraste uma **torre ou mapa** da loja para o DESCARTE DA LOJA. O jogador paga o custo da carta, ela sai e **entra outra no lugar** (regra do PDF, p.7). Pode queimar quantas quiser no turno, não gasta a compra do turno e exige moedas (sem moedas, nada acontece). Comprar continua sendo arrastar a torre para o Campo (ou o mapa/terreno para o inventário). O terreno não tem regra de remoção no PDF e **não** pode ser queimado. A loja de terrenos continua vazia até o administrador cadastrar ofertas (`TBDB.add_terrain_offer`).
 
-## Trilha do PDF (36 casas)
+## Trilha do PDF (36 casas), numeração 36 -> 01
 
-`TBDB.TRAIL_PDF` guarda o caminho da p.4 (grade 7 x 11; conferido com `tools/trilha_pdf.json`). Casa 1 = entrada (verde, embaixo à esquerda); casa 36 = fim (vermelha: inimigo ali desclassifica o jogador). Cada casa é um botão nativo numerado com a **seta** da direção seguinte (`> < ^ v`; `^` = para longe do jogador). `trail_len` padrão agora é **36** (antes 20), então os inimigos andam mais antes de eliminar alguém: revise o equilíbrio. Jogos salvos mantêm o `trail_len` que já tinham.
-Inimigos e torres de trilha agora ficam na casa real (`pos`), não na ordem da fila.
+`TBDB.TRAIL_PDF` guarda o caminho da p.4 (grade 7 x 11; `tools/trilha_pdf.json`). **Os inimigos entram na casa 36 (alto à esquerda, verde) e a trilha termina na casa 01 (embaixo à esquerda, vermelha, marcada X): inimigo na 01 desclassifica o jogador.** As setas (`> < ^ v`; `^` = para longe do jogador) apontam sempre para a casa seguinte.
+Internamente a entrada continua sendo `pos = 1` e o fim `pos = trail_len`; só o número exibido é invertido (`TBDB.casa_num(pos) = 37 - pos`), inclusive nas mensagens do log, no status dos inimigos e nas torres de trilha. `trail_len` padrão é **36** (antes 20): os inimigos andam mais antes de eliminar alguém, revise o equilíbrio. Jogos salvos mantêm o `trail_len` antigo.
+
+**Posições são código, não imagem.** Cada casa da Trilha (36) e do Campo (30) agora é **um objeto nativo** colocado por `local_to_world`, a mesma função que posiciona as cartas que caem nela, com o número num único botão no centro do próprio objeto. Antes os números eram botões espalhados num bloco grande, por coordenadas locais do bloco, caminho que o teste não conseguia confirmar. O teste confere casa por casa (36 x 4 e 30 x 4) que o objeto está onde inimigos, torres e cartas são colocados.
+Se mesmo assim a trilha aparecer de ponta-cabeça no TTS, rode `lua TBDB_TrilhaInverter()` (gira 180° e recoloca tudo; rode de novo para voltar).
+
+## Mão
+
+A mão **não tem limite**: 5 é só a compra inicial e a de fim de turno. Até 7 cartas ficam lado a lado (passo 0,95); acima disso o leque se comprime (passo = 5,8/(n-1)) para ficar sempre dentro da moldura da mão, e cada carta fica um pouco acima da anterior para a sobreposição ser estável. O log não mostra mais "mão N/5".
 
 ## Peças do tapete
 
@@ -40,7 +47,7 @@ Inimigos e torres de trilha agora ficam na casa real (`pos`), não na ordem da f
 | `tools/gerar_tapete.py` | gera os PNGs **a partir do layout real do `Global.lua`** (via `tools/export_layout.lua`) e a fixture |
 | `tools/gerar_previa.py` | prévias `Docs/previa_*.png` com as pegadas reais |
 | `tests/test_mat_v0512.lua` | peças alinhadas aos objetos nativos nos 4 assentos |
-| `tests/test_loja_trilha_v0512.lua` | loja de 6, queima, trilha de 36 casas, layout em cruz |
+| `tests/test_loja_trilha_v0512.lua` | loja de 6, queima, trilha de 36 casas, mão com mais de 5 cartas, layout em cruz |
 
 Se qualquer coordenada mudar em `player_layout`/`SHOP`, rode `python3 tools/gerar_tapete.py` e os testes acusam o que ficou fora do lugar.
 
@@ -64,4 +71,4 @@ TBDB_G.mat_assets.enabled = false -- volta ao bloco liso da v0.5.11
 
 ## Limites
 
-Nada foi testado no TTS real (só mock). A posição dos botões da trilha segue a convenção dos botões antigos do Campo/Trilha; se saírem deslocados no TTS real, é a escala do bloco (ver relatório).
+Nada foi testado no TTS real (só mock). O tamanho do botão de rótulo de cada casa segue a mesma fórmula dos demais rótulos nativos; se o texto parecer grande ou pequeno demais no TTS real, ajustar `add_cell_label`.

@@ -206,29 +206,63 @@ end
 -- 4) Trilha do PDF: 36 casas, setas, entrada/saída, e objetos nas casas certas.
 assert(G.trail_len==36 and TBDB.TRAIL_LEN_PDF==36 and #TBDB.TRAIL_PDF==36)
 local L=TBDB.player_layout('White')
-local board=by_memo('TRACKBOARD|White'); assert(#board.buttons==37,'36 cells + title')
+local board=by_memo('TRACKBOARD|White'); assert(#board.buttons==0,'slab carries no positional buttons')
+local function cell_label(pid,n)
+  local o=by_memo('TRACKCELL|'..pid..'|'..n); assert(o,'cell object '..pid..' '..n)
+  assert(#o.buttons==1,'one centred label button'); local b=o.buttons[1]
+  assert(b.position[1]==0 and b.position[3]==0,'label is centred on the cell: no positional ambiguity')
+  return b.label,o
+end
 local labels={}
-for _,b in ipairs(board.buttons) do local n=string.match(b.label or '','^(%d%d)\n'); if n then labels[tonumber(n)]=b.label end end
-for n=1,36 do assert(labels[n],'cell '..n..' button') end
-assert(string.find(labels[1],'>',1,true) and string.find(labels[36],'X',1,true),'cell 1 points on, cell 36 is the end')
--- primeira e última casa são as do PDF (linha 5 col 0 / linha 2 col 0)
+for n=1,36 do
+  local lab,o=cell_label('White',n); labels[n]=lab
+  local cx,cz=TBDB.track_cell_xz(L,n); local w=to_world('White',cx,cz,0)
+  approx(o.getPosition().x,w.x,0.001,'cell '..n..' world x'); approx(o.getPosition().z,w.z,0.001,'cell '..n..' world z')
+end
+assert(#by_prefix('TRACKCELL|White|')==36)
+-- numeração exibida: os inimigos ENTRAM na casa 36 e a trilha TERMINA na casa 1
+assert(string.sub(labels[1],1,2)=='36' and string.sub(labels[36],1,2)=='01','entrance shows 36, end shows 01')
+assert(string.sub(labels[36],-1)=='X' and string.sub(labels[1],-1)~='X','only the end cell is marked X')
+for n=1,36 do assert(string.sub(labels[n],1,2)==string.format('%02d',37-n),'label of house '..n) end
+-- no desenho do PDF a entrada (36) fica no alto à esquerda e o fim (01) embaixo à esquerda, perto do jogador
 local x1,z1=TBDB.track_cell_xz(L,1); local x36,z36=TBDB.track_cell_xz(L,36)
-approx(x1,x36,0.001,'cells 1 and 36 share the left column'); assert(z36>z1,'the end is farther from the player than the entrance')
+approx(x1,x36,0.001,'entrance and end share the left column'); assert(z36<z1,'the end (01) is nearer to the player than the entrance (36)')
 -- vizinhança: casas consecutivas são adjacentes (sem saltos) -> o caminho é conexo
 for n=1,35 do
   local ax,az=TBDB.track_cell_xz(L,n); local bx,bz=TBDB.track_cell_xz(L,n+1)
   local dx,dz=math.abs(ax-bx),math.abs(az-bz)
   assert((dx<0.001 and math.abs(dz-L.track_z_step)<0.001) or (dz<0.001 and math.abs(dx-L.track_x_step)<0.001),'cells '..n..' and '..(n+1)..' are adjacent')
 end
--- as setas dos botões apontam para a casa seguinte
+-- as setas apontam para a casa seguinte (n+1), que no desenho é a célula anterior (37-n -> 36-n)
 for n=1,35 do
-  local a,b=TBDB.TRAIL_PDF[n],TBDB.TRAIL_PDF[n+1]
+  local a,b=TBDB.TRAIL_PDF[37-n],TBDB.TRAIL_PDF[36-n]
   local want=(b[2]>a[2] and '>') or (b[2]<a[2] and '<') or (b[1]<a[1] and '^') or 'v'
-  assert(string.sub(labels[n],-1)==want,'arrow of cell '..n..' should be '..want..', got '..string.sub(labels[n],-1))
+  assert(string.sub(labels[n],-1)==want,'arrow of house '..n..' should be '..want..', got '..string.sub(labels[n],-1))
 end
--- botões dentro do bloco
-for _,b in ipairs(board.buttons) do
-  assert(math.abs(b.position[1])<=L.track_scale[1]/2 and math.abs(b.position[3])<=L.track_scale[3]/2,'button inside the track block')
+-- cada casa cabe dentro do bloco da trilha e as casas não se sobrepõem
+for n=1,36 do
+  local _,o=cell_label('White',n); local sc=o.getScale(); local p=o.getPosition()
+  local lx,lz=to_local('White',p.x,p.z)
+  assert(math.abs(lx-L.track_dx)+sc.x/2<=L.track_scale[1]/2+0.001 and math.abs(lz-L.track_dz)+sc.z/2<=L.track_scale[3]/2+0.001,'cell '..n..' inside the track slab')
+end
+-- Mão sem limite de 5 cartas
+for _,pid in ipairs(SEATS) do
+  local P=G.players[pid]
+  for k=1,2 do TBDB.draw_hand(G,pid,7,true) end
+end
+TBDB_UI_Refresh()
+for _,pid in ipairs(SEATS) do
+  local P=G.players[pid]
+  local n=#P.hand; assert(n>=15,'hand grew past 5 (engine has no cap): '..n)
+  local f=TBDB.player_layout(pid)
+  local last_y,last_x=-1,-1e9
+  for i,c in ipairs(P.hand) do
+    local o=by_memo('CARD|'..pid..'|'..c.uid); assert(o,'hand card '..i..' of '..n..' exists for '..pid)
+    local lx,lz=to_local(pid,o.getPosition().x,o.getPosition().z)
+    assert(lx-f.hand_scale[1]/2>=-3.37-0.001 and lx+f.hand_scale[1]/2<=3.37+0.001,pid..' card '..i..' inside the hand frame')
+    assert(lx>last_x-1e-6,'cards ordered left to right'); last_x=lx
+    assert(o.getPosition().y>last_y,'each later card is a bit higher (stable overlap)'); last_y=o.getPosition().y
+  end
 end
 -- inimigo na casa 7 e outro na 36 aparecem nelas, em todos os assentos
 for _,pid in ipairs(SEATS) do
@@ -278,6 +312,20 @@ do
     for _,t in ipairs(P.trilha_torres) do if t.pos==11 then placed=true end end
     assert(placed,'dropping a tower on cell 11 of the PDF track places it there')
   end
+end
+
+-- Giro da trilha (TBDB_TrilhaInverter): casas e setas giram 180 graus em torno do centro
+do
+  local x5,z5=TBDB.track_cell_xz(L,5)
+  TBDB_TrilhaInverter()
+  assert(G.track_rotate180==true)
+  local fx,fz=TBDB.track_cell_xz(L,5)
+  approx(fx,2*L.track_dx-x5,0.001,'flipped x'); approx(fz,2*L.track_dz-z5,0.001,'flipped z')
+  local lab=cell_label('White',1); assert(string.find(lab,'<',1,true),'arrow of cell 1 is inverted when the track is rotated')
+  local _,o5=cell_label('White',5); local w=to_world('White',fx,fz,0)
+  approx(o5.getPosition().x,w.x,0.001,'flipped cell object follows'); approx(o5.getPosition().z,w.z,0.001)
+  TBDB_TrilhaInverter(); assert(G.track_rotate180==false)
+  local bx,bz=TBDB.track_cell_xz(L,5); approx(bx,x5,0.001); approx(bz,z5,0.001)
 end
 
 -- 5) Layout em cruz: cada tabuleiro é centrado no eixo do seu assento; os quatro

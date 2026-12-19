@@ -317,7 +317,7 @@ def build_track_tile(L, geo, tile):
     gx = (x1 + bx1) / 2
     s.text(gx, cells[0]["z"], ">", 30, C["red"], bold=True)
     s.text(gx, cells[-1]["z"], "X", 28, C["red"], bold=True)
-    s.text((x1 + x2) / 2, (bz2 + z2) / 2 - 0.0, "06 TRILHA // ENTRADA > ... > FIM X (36)", 20, C["red"], bold=True)
+    s.text((x1 + x2) / 2, (bz2 + z2) / 2 - 0.0, "06 TRILHA // ENTRADA 36 > ... > FIM 01 X", 20, C["red"], bold=True)
     s.text((x1 + x2) / 2, (bz1 + z1) / 2, "TBDb // CAMINHO DO PDF", 18, C["mute"], bold=True)
     for n, c in enumerate(cells, start=1):
         g(f"trackcell:{n}", "trackcell", c["x"] - L["track_x_step"] / 2, c["x"] + L["track_x_step"] / 2,

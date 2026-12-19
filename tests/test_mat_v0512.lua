@@ -275,7 +275,7 @@ for _,list in ipairs({fixture.player,fixture.shop}) do
     assert(it.kind~='action' and it.kind~='field' and it.kind~='track','duplicated native control drawn: '..it.id)
   end
 end
-assert(#by_memo('FIELDBOARD|White').buttons==31 and #by_memo('TRACKBOARD|White').buttons==37,'native field (30+title) and PDF track (36+title) buttons')
+assert(#by_memo('FIELDBOARD|White').buttons==0 and #by_memo('TRACKBOARD|White').buttons==0,'no positional grid buttons; cells are native objects')
 
 -- 6) Orientação: o yaw do tapete reproduz os eixos locais (x=direita, z=frente) usados por local_to_world.
 for _,pid in ipairs(SEATS) do
