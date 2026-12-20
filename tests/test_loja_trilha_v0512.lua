@@ -432,6 +432,15 @@ do
       end
     end
   end
+  if ESC>=2 then -- pictogramas ASCII das pilhas aparecem na escala do jogo
+    local pile=by_memo('PILE|White|DECK'); assert(pile)
+    local has={}
+    for _,b in ipairs(pile.buttons) do has[b.label]=true end
+    assert(has['+--------+'] and has['|########|'],'DECK pictogram rendered on the pile')
+    local function labels_of(memo) local o=by_memo(memo); local t={} for _,b in ipairs(o.buttons) do t[#t+1]=b.label end return table.concat(t,'\n') end
+    assert(string.find(labels_of('TRACKTITLE|White'),'o---->o---->o',1,true) and string.find(labels_of('TRACKTITLE|White'),'TRILHA',1,true),'track header pictogram + text')
+    assert(string.find(labels_of('FIELDTITLE|White'),'/T|',1,true) and string.find(labels_of('FIELDTITLE|White'),'CAMPO',1,true),'field header pictogram + text')
+  end
   assert(checked>100,'many label buttons checked: '..checked)
   assert(not bad,bad)
 end

@@ -2726,6 +2726,8 @@ end
 -- Ajuste fino da fonte no jogo: lua TBDB_Texto(1.3)
 -- ======================================================================
 local BTN_PX = 1000
+-- A letra do TTS sai ~1.5x mais alta que o "em" nominal (visto no jogo: linhas se sobrepunham).
+local BTN_FONT_K = 0.62
 local function text_scale()
   local k = tonumber(TBDB_G and TBDB_G.text_scale) or 1
   if k < 0.4 then k = 0.4 elseif k > 3 then k = 3 end
@@ -2756,7 +2758,7 @@ local function world_button(obj,p)
       scale={1/sx,1/sy,1/sz},
       width=math.max(10,math.floor((p.w or 1)*BTN_PX)),
       height=math.max(10,math.floor((p.h or 0.3)*BTN_PX)),
-      font_size=math.max(8,math.floor((p.em or 0.2)*BTN_PX*text_scale())),
+      font_size=math.max(8,math.floor((p.em or 0.2)*BTN_PX*BTN_FONT_K*text_scale())),
       color=p.color or {r=0,g=0,b=0,a=0},
       font_color=p.font_color or {r=1,g=1,b=1,a=1},
       tooltip=p.tooltip or "",
@@ -2781,12 +2783,34 @@ local function add_text_label(obj,label,font_size,font_color,card_face)
   if #lines == 0 then return end
   local sx,sy,sz = obj_scale(obj)
   local W,H = sx*0.94, sz*0.92
+  -- Letra minima legivel: em 0.15 (altura da letra em unidades de mundo). Linhas longas sao cortadas,
+  -- e o que nao cabe sai: primeiro as linhas do pictograma ASCII (sem letra/numero), depois o fim do texto.
+  local em_floor = 0.15
+  local function is_art(line) return not string.find(line,"[%w\128-\255]") end
+  local char_cap = math.max(6,math.floor(W/(em_floor*0.60)))
+  for i,line in ipairs(lines) do
+    if utf8_len(line) > char_cap then
+      local cut,count = {},0
+      for ch in string.gmatch(line,"[%z\1-\127\194-\244][\128-\191]*") do
+        count = count + 1
+        if count > char_cap-1 then break end
+        cut[#cut+1] = ch
+      end
+      lines[i] = table.concat(cut).."…"
+    end
+  end
+  local max_lines = math.max(1,math.min(9,math.floor(H/(em_floor*1.30))))
+  while #lines > max_lines do
+    local drop
+    for i=#lines,1,-1 do if is_art(lines[i]) then drop = i break end end
+    table.remove(lines,drop or #lines)
+  end
   local n = #lines
   local maxlen = 4
-  for _,line in ipairs(lines) do maxlen = math.max(maxlen,utf8_len(line)) end
   local hint = (tonumber(font_size) or 24)/24
+  for _,line in ipairs(lines) do maxlen = math.max(maxlen,utf8_len(line)) end
   local em = math.min(0.30*hint, (H/n)/1.30, W/(maxlen*0.60))
-  if em < 0.05 then em = 0.05 end
+  if em < em_floor then em = em_floor end
   local step = math.min(H/n, em*1.30)
   local top = (n-1)*step*0.5
   for i,line in ipairs(lines) do
