@@ -411,4 +411,28 @@ do
   G.card_assets={face='',back=''}; TBDB_AutoAssets(); assert(G.card_assets.face=='','network failure leaves manual fields untouched')
   JSON.decode=old_decode; WebRequest=nil
 end
+-- 8) Rotulos visiveis: o TTS aplica a escala do objeto a posicao/tamanho do botao ("relativos ao Objeto").
+-- Cada botao-rotulo precisa ficar ACIMA da face superior do bloco e caber nele, em unidades de mundo.
+do
+  local checked,bad=0,nil
+  for _,o in ipairs(registry) do
+    local sc=o.getScale and o.getScale()
+    if sc and o.buttons then
+      for _,b in ipairs(o.buttons) do
+        if b.scale and b.label and b.label~='' then
+          checked=checked+1
+          local world_y=b.position[2]*sc.y
+          local world_w=b.width/1000/ (1) -- botao com scale 1/escala: 1000 px = 1 unidade de mundo
+          local eff_sx,eff_sz=b.scale[1]*sc.x,b.scale[3]*sc.z
+          if math.abs(eff_sx-1)>1e-6 or math.abs(eff_sz-1)>1e-6 then bad='scale not neutralised on '..tostring(o.memo) end
+          if world_y<sc.y/2+0.005 then bad='label inside block '..tostring(o.memo)..' y='..world_y end
+          if world_w>sc.x*1.001 then bad='label wider than block '..tostring(o.memo)..' '..world_w..' > '..sc.x end
+          if b.height/1000>sc.z*1.6+0.2 then bad='label taller than block '..tostring(o.memo) end
+        end
+      end
+    end
+  end
+  assert(checked>100,'many label buttons checked: '..checked)
+  assert(not bad,bad)
+end
 print('LOJA/TRILHA/CRUZ v0.5.12 PASS (escala '..ESC..', assentos a '..D..'): auto assets,: 6 towers + 3 maps + 3 terrains, burn zone (pay, replace, unlimited, no coins), 36-cell PDF track, cross layout')

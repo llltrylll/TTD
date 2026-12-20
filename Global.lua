@@ -2716,6 +2716,61 @@ local function ascii_zone_label(kind,title,detail,extra)
   return table.concat(parts,"\n")
 end
 
+-- ======================================================================
+-- BOTOES-ROTULO EM UNIDADES DE MUNDO
+-- A documentacao do TTS diz que position/width/height/font_size do botao sao "relativos ao
+-- Objeto": multiplicam pela escala dele. Nos blocos finos e largos do jogo (escala y ~0.04) o
+-- botao ficava DENTRO do bloco (invisivel) e esticado. Aqui o botao recebe scale = 1/escala do
+-- objeto e a posicao dividida por ela: tudo passa a ser em unidades de mundo
+-- (1000 px de botao = 1 unidade; fonte em px = altura da letra em unidades x 1000).
+-- Ajuste fino da fonte no jogo: lua TBDB_Texto(1.3)
+-- ======================================================================
+local BTN_PX = 1000
+local function text_scale()
+  local k = tonumber(TBDB_G and TBDB_G.text_scale) or 1
+  if k < 0.4 then k = 0.4 elseif k > 3 then k = 3 end
+  return k
+end
+
+local function obj_scale(obj)
+  local sx,sy,sz = 1,1,1
+  pcall(function()
+    local sc = obj.getScale()
+    if sc then sx=tonumber(sc.x) or 1; sy=tonumber(sc.y) or 1; sz=tonumber(sc.z) or 1 end
+  end)
+  if sx < 0.001 then sx = 0.001 end
+  if sy < 0.001 then sy = 0.001 end
+  if sz < 0.001 then sz = 0.001 end
+  return sx,sy,sz
+end
+
+-- p: label, x,y,z (mundo, a partir do centro do objeto), w,h (mundo), em (altura da letra, mundo),
+--    color, font_color, tooltip, click
+local function world_button(obj,p)
+  local sx,sy,sz = obj_scale(obj)
+  local ok = pcall(function()
+    obj.createButton({
+      click_function=p.click or "TBDB_UI_NoOp", function_owner=Global,
+      label=p.label or "",
+      position={(p.x or 0)/sx,(p.y or 0)/sy,(p.z or 0)/sz},
+      scale={1/sx,1/sy,1/sz},
+      width=math.max(10,math.floor((p.w or 1)*BTN_PX)),
+      height=math.max(10,math.floor((p.h or 0.3)*BTN_PX)),
+      font_size=math.max(8,math.floor((p.em or 0.2)*BTN_PX*text_scale())),
+      color=p.color or {r=0,g=0,b=0,a=0},
+      font_color=p.font_color or {r=1,g=1,b=1,a=1},
+      tooltip=p.tooltip or "",
+    })
+  end)
+  return ok
+end
+
+local function utf8_len(str)
+  local n = 0
+  for _ in string.gmatch(tostring(str or ""),"[%z\1-\127\194-\244][\128-\191]*") do n = n + 1 end
+  return n
+end
+
 local function add_text_label(obj,label,font_size,font_color,card_face)
   if card_face then return end
   local lines = {}
@@ -2724,64 +2779,42 @@ local function add_text_label(obj,label,font_size,font_color,card_face)
     if string.match(line,"%S") then lines[#lines+1] = line end
   end
   if #lines == 0 then return end
-  local sx,sz = 1.0,1.0
-  pcall(function()
-    local sc=obj.getScale()
-    if sc then sx=tonumber(sc.x) or sx; sz=tonumber(sc.z) or sz end
-  end)
-  local top_y = 0.04
-  pcall(function() top_y = (tonumber(obj.getScale().y) or 0.04)*0.5+0.012 end)
-  local width = math.max(420,math.min(1450,math.floor(sx*500)))
-  local height = math.max(90,math.min(240,math.floor(sz*190)))
-  local step = math.min(0.19,sz/math.max(3,#lines+1))
-  local first_z = -step*(#lines-1)*0.5
-  local base = math.min(30,math.max(14,tonumber(font_size) or 24))
+  local sx,sy,sz = obj_scale(obj)
+  local W,H = sx*0.94, sz*0.92
+  local n = #lines
+  local maxlen = 4
+  for _,line in ipairs(lines) do maxlen = math.max(maxlen,utf8_len(line)) end
+  local hint = (tonumber(font_size) or 24)/24
+  local em = math.min(0.30*hint, (H/n)/1.30, W/(maxlen*0.60))
+  if em < 0.05 then em = 0.05 end
+  local step = math.min(H/n, em*1.30)
+  local top = (n-1)*step*0.5
   for i,line in ipairs(lines) do
-    local size=base
-    if #line>18 then size=math.max(12,math.floor(base*18/#line)) end
-    pcall(function()
-      obj.createButton({
-        click_function="TBDB_UI_NoOp", function_owner=Global,
-        label=line, position={0,top_y,first_z+(i-1)*step},
-        width=width,height=height,font_size=size,
-        color={r=0.025,g=0.04,b=0.06,a=0.42},
-        font_color=font_color or {r=1,g=1,b=1,a=1},
-        tooltip="",
-      })
-    end)
+    -- 1a linha em cima (para quem esta no assento, a frente e +z local)
+    world_button(obj,{label=line,x=0,y=sy*0.5+0.02,z=top-(i-1)*step,w=W,h=em*1.25,em=em,
+      color={r=0.025,g=0.04,b=0.06,a=0.55},font_color=font_color or {r=1,g=1,b=1,a=1}})
   end
 end
 
--- Rótulo de uma casa (Campo ou Trilha): UM botão no CENTRO do bloco da própria casa.
--- Antes os números eram botões espalhados num bloco grande, posicionados em coordenadas
--- locais do bloco: um caminho diferente do usado pelas cartas e que o teste não conseguia
--- confirmar (e que pode sair espelhado no TTS). Agora cada casa é um objeto nativo colocado
--- por local_to_world, exatamente como as cartas que caem nela.
--- Título decorativo sobre a placa (Campo/Trilha). É só texto: a posição das casas NÃO depende dele.
+-- Titulo decorativo (nao usado hoje; mantido por compatibilidade). t.x,t.z,t.w,t.h em mundo.
 local function add_title_button(obj,t)
-  local top_y=0.04
-  pcall(function() top_y=(tonumber(obj.getScale().y) or 0.05)*0.5+0.012 end)
-  pcall(function()
-    obj.createButton({click_function="TBDB_UI_NoOp",function_owner=Global,
-      label=t.label,position={t.x or 0,top_y,t.z or 0},width=t.w,height=t.h,font_size=t.font,
-      color={r=0.07,g=0.12,b=0.10,a=0.96},font_color={r=0.88,g=0.97,b=0.88,a=1},tooltip=t.tooltip or ""})
-  end)
+  local sx,sy,sz = obj_scale(obj)
+  world_button(obj,{label=t.label,x=t.x or 0,y=sy*0.5+0.02,z=t.z or 0,w=t.w or sx*0.9,h=t.h or 0.4,em=t.em or 0.25,
+    color={r=0.07,g=0.12,b=0.10,a=0.96},font_color={r=0.88,g=0.97,b=0.88,a=1},tooltip=t.tooltip})
 end
 
+-- Rotulo de uma casa (Campo ou Trilha): UM botao no CENTRO do bloco da propria casa.
 local function add_cell_label(obj,label,font_size,font_color)
-  local top_y=0.04
-  pcall(function() top_y=(tonumber(obj.getScale().y) or 0.05)*0.5+0.012 end)
-  pcall(function()
-    obj.createButton({click_function="TBDB_UI_NoOp",function_owner=Global,
-      label=tostring(label or ""),position={0,top_y,0},width=420,height=230,
-      font_size=font_size or 26,color={r=0,g=0,b=0,a=0},
-      font_color=font_color or {r=0.98,g=0.88,b=0.68,a=1},tooltip=""})
-  end)
+  local sx,sy,sz = obj_scale(obj)
+  local nlines = 1
+  for _ in string.gmatch(tostring(label or ""),string.char(10)) do nlines = nlines + 1 end
+  local em = math.min(0.30*((tonumber(font_size) or 24)/24), sx*0.34, sz*0.80/(nlines*1.25))
+  world_button(obj,{label=tostring(label or ""),x=0,y=sy*0.5+0.02,z=0,w=sx*0.92,h=em*1.25*nlines,em=em,
+    color={r=0,g=0,b=0,a=0},font_color=font_color or {r=0.98,g=0.88,b=0.68,a=1}})
 end
 
 local function add_action_bar_buttons(obj)
-  local top_y=0.04
-  pcall(function() top_y=(tonumber(obj.getScale().y) or 0.04)*0.5+0.012 end)
+  local sx,sy,sz = obj_scale(obj)
   local actions={
     {icon=ascii_art("evolve"),label="EVOLUIR"},
     {icon=ascii_art("coin"),label="+1 MOEDA"},
@@ -2789,14 +2822,11 @@ local function add_action_bar_buttons(obj)
     {icon=ascii_art("skull"),label="CAVEIRA"},
     {icon=ascii_art("damage"),label="2 DANO"},
   }
+  local cw = sx/#actions
   for i,action in ipairs(actions) do
-    local x=(i-3)*1.20
-    pcall(function()
-      obj.createButton({click_function="TBDB_UI_NoOp",function_owner=Global,label=action.icon.."\n"..action.label,
-        position={x,top_y,0},width=310,height=175,font_size=19,
-        color={r=0.12,g=0.17,b=0.22,a=0.96},
-        font_color={r=0.97,g=0.94,b=0.86,a=1},tooltip="Arraste a carta selecionada para esta ação"})
-    end)
+    local x=(i-(#actions+1)/2)*cw
+    world_button(obj,{label=action.icon.."\n"..action.label,x=x,y=sy*0.5+0.02,z=0,w=cw*0.92,h=sz*0.9,em=math.min(0.22,cw*0.12),
+      color={r=0.12,g=0.17,b=0.22,a=0.96},font_color={r=0.97,g=0.94,b=0.86,a=1},tooltip="Arraste a carta selecionada para esta ação"})
   end
 end
 
@@ -3550,6 +3580,19 @@ end
 -- distância do centro fica. É o dado que define quanto espaço há para a trilha e a loja.
 -- Tamanho das pecas: lua TBDB_Escala(2)  (1 = miudo, 2 = padrao, 3 = bem grande).
 -- Escala maior pede assentos mais longe do centro: rode lua TBDB_SeatReport() depois.
+-- Tamanho das letras dos rotulos: lua TBDB_Texto(1.5)  (0.4 a 3; 1 = padrao)
+function TBDB_Texto(valor)
+  local v=tonumber(valor)
+  if not v or v<0.4 or v>3 then
+    printToAll("TBDb: texto atual = "..tostring(text_scale()).."  (use lua TBDB_Texto(1.5), valores de 0.4 a 3)",{0.7,0.9,1})
+    return
+  end
+  TBDB_G.text_scale=v
+  destroy_visuals()
+  TBDB_UI_Refresh()
+  printToAll("TBDb: tamanho do texto = "..tostring(v),{0.55,1,0.65})
+end
+
 function TBDB_Escala(valor)
   local v=tonumber(valor)
   if not v or v<0.5 or v>4 then

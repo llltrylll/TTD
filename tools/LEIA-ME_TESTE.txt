@@ -33,6 +33,7 @@ CARTAS (uma unica vez)
 
 COMANDOS DO CONSOLE (tecla ~, digite com "lua " na frente)
   lua TBDB_Teste4()            inicia a partida com White, Brown, Red e Blue ao mesmo tempo
+  lua TBDB_Texto(1.5)          tamanho das LETRAS dos rotulos (0.4 a 3; 1 = padrao); refaz tudo
   lua TBDB_Escala(2)           tamanho das pecas (1 = miudo, 2 = padrao, 3 = bem grande); refaz tudo
   lua TBDB_G.ground=false      tira o chao escuro (a mesa do TTS volta a aparecer)
   lua TBDB_SeatReport()        mede a mesa: onde fica cada mao, distancia ao centro, "OK" ou "APERTADO"

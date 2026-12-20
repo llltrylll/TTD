@@ -56,3 +56,8 @@ ASSETS AUTOMATICOS E PACOTE DE TESTE
 - Nao verificado: chamada WebRequest real no TTS; limite da API do GitHub (60 req/h por IP sem token).
 - Folha de cartas e verso nao estao no repositorio: enviar uma vez para Assets/.
 - tools/empacotar_teste.py gera o save .json (4 zonas de mao em cruz a 16, mesa Table_RPG). Formato do save nao validado no TTS real; plano B: colar Global.lua.
+
+ROTULOS (HUD) INVISIVEIS - CAUSA E CORRECAO
+- A documentacao do TTS (createButton) diz que position/width/height/font_size sao "relativos ao Objeto": multiplicam pela escala dele. Os blocos do jogo sao finos (y ~0.04): o botao-rotulo ficava DENTRO do bloco (invisivel) e esticado.
+- Agora todo rotulo usa world_button(): scale = 1/escala do objeto e posicao dividida por ela (unidades de mundo; 1000 px = 1 unidade), acima da face superior. Teste automatico verifica isso em todos os botoes-rotulo (escalas 1 e 2).
+- Nao verificado no TTS real: a calibracao 1000 px = 1 unidade e o tamanho da fonte. Ajuste: lua TBDB_Texto(k).
