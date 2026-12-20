@@ -115,6 +115,13 @@ class Surface:
                 self.line((cx, cz), (cx + sx * ln, cz), color, width)
                 self.line((cx, cz), (cx, cz + sz * ln), color, width)
 
+    def cell(self, cx, cz, w, d, color, fill=0.10, edge=0.75, width=2, dash=None):
+        """Casa preenchida (fundo levemente tingido) + contorno. A cena nativa fica
+        POR BAIXO do tapete; esta moldura e o que o jogador enxerga."""
+        x1, x2, z1, z2 = cx - w / 2, cx + w / 2, cz - d / 2, cz + d / 2
+        self.d.rectangle([self.X(x1), self.Y(z2), self.X(x2), self.Y(z1)], fill=mix(color, C["bg"], fill))
+        self.rect(x1, x2, z1, z2, mix(color, C["bg"], edge), width, dash)
+
     def plus(self, x, z, color, r=0.04, width=2):
         self.line((x - r, z), (x + r, z), color, width)
         self.line((x, z - r), (x, z + r), color, width)
@@ -154,12 +161,10 @@ class Geometry:
 # ---------------------------------------------------------------------------
 # Tapete do jogador (coordenadas locais do assento: dx à direita, dz à frente)
 #
-# Os blocos nativos (barra de ações, 5 pilhas, mapas/terrenos, campo e trilha)
-# são OPACOS e ficam acima do tapete. Por isso o tapete só desenha o que de
-# fato aparece: a coluna-índice da esquerda, a moldura da mão, as réguas nas
-# folgas entre faixas, as divisórias entre células e a entrada/saída/curva
-# da trilha. Não há números de casas nem caixas de ação: esses textos são
-# botões nativos e continuam sendo.
+# v0.5.12 (refeito): os blocos nativos decorativos (barra de ações, pilhas,
+# mapas/terrenos, campo, trilha) ficam POR BAIXO da peça; quem aparece é a
+# arte deste script. Ela desenha cada casa na posição REAL dos objetos (tudo
+# lido do layout do Global.lua). Só os rótulos (botões) flutuam por cima.
 # ---------------------------------------------------------------------------
 
 SUPPORT = [  # (chave dx no layout, id, cor)
@@ -242,6 +247,12 @@ def build_player_tile(L, geo, tile):
     s.brackets(hx1, hx2, h_lo, h_hi, C["strong"], 0.12, 3)
     g("hand", "hand", hx1, hx2, h_lo, h_hi)
 
+    # --- 02 AÇÕES: cinco casas ------------------------------------------------
+    acol = {"evolve": "slate", "coin": "gold", "draw": "blue", "skull": "red", "military_damage": "violet"}
+    for name, ax in L["action_slots"].items():
+        s.cell(ax, L["action_dz"], 1.08, L["action_scale"][2] - 0.08, C[acol.get(name, "blue")], 0.10, 0.70)
+        g("action:" + name, "actionframe", ax - 0.54, ax + 0.54, act_lo + 0.04, act_hi - 0.04)
+
     # --- réguas nas folgas entre as faixas --------------------------------
     # --- 03 APOIO: régua superior colorida por categoria + divisórias ------
     top_rule = pile_lo - 0.035
@@ -253,6 +264,7 @@ def build_player_tile(L, geo, tile):
     for key, zid, col in SUPPORT:
         cx = L[key]
         bx1, bx2 = cx - L["pile_scale"][0] / 2, cx + L["pile_scale"][0] / 2
+        s.cell(cx, L["piles_dz"], L["pile_scale"][0] - 0.04, L["pile_scale"][2], C[col], 0.12, 0.80)
         s.line((bx1, top_rule), (bx2, top_rule), C[col], 3)
         g("pile:" + zid, "pile", bx1, bx2, pile_lo, pile_hi)
     for ex in cell_edges:
@@ -270,6 +282,7 @@ def build_player_tile(L, geo, tile):
     for cx, cz, w, d, col, zid, kind in cells:
         zx1, zx2 = cx - w / 2 - 0.03, cx + w / 2 + 0.03
         zz1, zz2 = cz - d / 2 - 0.01, cz + d / 2 + 0.01
+        s.cell(cx, cz, w, d, C[col], 0.10, 0.70)
         s.brackets(zx1, zx2, zz1, zz2, C[col], 0.08, 3)
         g(zid, kind, cx - w / 2, cx + w / 2, cz - d / 2, cz + d / 2)
     # divisórias nas folgas (entre mapa2|inventário e terreno|inventário o
@@ -286,6 +299,14 @@ def build_player_tile(L, geo, tile):
     # régua entre mapas e campo
     rule_map_field = (map_hi + field_lo) / 2
     s.line((act_x1, rule_map_field), (act_x2, rule_map_field), C["line"], 2)
+
+    # --- 05 CAMPO: 3 linhas x 10 casas, na grade real dos objetos ----------
+    for r, rz in enumerate(L["field_rows"]):
+        for c in range(10):
+            fx = L["field_x_start"] + c * L["field_x_step"]
+            s.cell(fx, rz, L["field_scale"][0], L["field_scale"][2], C["green"], 0.09, 0.55)
+            g(f"fieldcell:{r+1}:{c+1}", "fieldcell", fx - L["field_scale"][0] / 2, fx + L["field_scale"][0] / 2,
+              rz - L["field_scale"][2] / 2, rz + L["field_scale"][2] / 2)
 
     # --- 05 CAMPO: marcas de canto ----------------------------------------
     s.brackets(board_x1 - 0.035, board_x2 + 0.035, field_lo - 0.01, field_hi + 0.01, C["green"], 0.10, 3)
@@ -314,6 +335,8 @@ def build_track_tile(L, geo, tile):
     s.brackets(bx1 - 0.035, bx2 + 0.035, bz1 - 0.035, bz2 + 0.035, C["red"], 0.12, 3)
     g("trackboard", "board", bx1, bx2, bz1, bz2)
     cells = L["track_cells"]
+    for c in cells:
+        s.cell(c["x"], c["z"], L["track_cell_scale"][0], L["track_cell_scale"][2], C["red"], 0.09, 0.55)
     gx = (x1 + bx1) / 2
     s.text(gx, cells[0]["z"], ">", 30, C["red"], bold=True)
     s.text(gx, cells[-1]["z"], "X", 28, C["red"], bold=True)
@@ -344,6 +367,7 @@ def build_shop_mat(geo, SH):
 
     def row(xs, z, scale, col, kind, pad, ln):
         for i, cx in enumerate(xs, start=1):
+            s.cell(cx, z, scale[0], scale[2], C[col], 0.10, 0.70)
             a1, a2 = cx - scale[0] / 2 - pad, cx + scale[0] / 2 + pad
             b1, b2 = z - scale[2] / 2 - pad, z + scale[2] / 2 + pad
             s.brackets(a1, a2, b1, b2, C[col], ln, 3)
@@ -355,6 +379,7 @@ def build_shop_mat(geo, SH):
 
     # zona de descarte da loja (queimar pagando o custo): colchetes vermelhos
     bw, bd = SH["burn_w"], SH["burn_d"]
+    s.cell(0, SH["burn_z"], bw, bd, C["red"], 0.10, 0.70, dash=(14, 9))
     s.brackets(-bw / 2 - 0.04, bw / 2 + 0.04, SH["burn_z"] - bd / 2 - 0.04, SH["burn_z"] + bd / 2 + 0.04,
                C["red"], 0.14, 3)
     g("burn", "burn", -bw / 2, bw / 2, SH["burn_z"] - bd / 2, SH["burn_z"] + bd / 2)

@@ -80,3 +80,12 @@ Pacote de teste: `python3 tools/empacotar_teste.py` gera `TBDb_v0.5.12_TESTE.zip
 
 ## Escala do layout (padrão 2.0)
 A geometria é desenhada em unidades de projeto (escala 1, peças miúdas: casas de 0,54). O jogo multiplica posições e tamanhos por `TBDB_G.layout_scale` (padrão 2.0): casas do Campo/Trilha ~1,1, loja 15,6×11,2. Alturas (y) não mudam. Assentos precisam ficar a ~26,3 do centro (escala 2). Comandos: `lua TBDB_Escala(3)` (0.5 a 4), `lua TBDB_SeatReport()`. Um chão escuro 90×90 (`SHARED|GROUND`) cobre a mesa; `lua TBDB_G.ground=false` o remove.
+
+## Refeito: tapetes visíveis e posições dos blocos (v0.5.12, ajuste final)
+
+- **Causa:** os blocos nativos decorativos (tabuleiro verde do campo, trilha marrom, casas, barra de ações, pilhas) eram opacos e ficavam *acima* da peça PNG, escondendo o tapete.
+- **Agora:** esses blocos ficam em y=0.78, **abaixo** da peça (topo da peça = 0.8575). Quem aparece é a arte PNG, que desenha cada casa na posição real (mão, 5 ações, 5 pilhas, mapas/terrenos + inventários, campo 3x10, 36 casas da trilha, loja e zona de queima). Só os rótulos (botões) flutuam por cima da arte (y≈0.89). Cartas e objetos de jogo continuam acima do tapete.
+- **Espaçamento:** mão 2.55, ações 3.75, pilhas 4.72, mapas/terrenos 5.83, campo 6.87/7.52/8.17 (unidades de projeto, ×escala 2). Assentos a 29 unidades do centro.
+- `tools/gerar_tapete.py` redesenha os PNGs e o fixture a partir do layout real; rode de novo se mudar qualquer coordenada.
+- `tools/gerar_previa.py` está obsoleto (assumia blocos opacos); a prévia agora é o próprio PNG em `Assets/`.
+- Não verificado no TTS real: apenas no mock (teste confere alturas: bloco plano ≤ 0.8225, rótulo ≥ 0.8575).

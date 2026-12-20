@@ -3,7 +3,7 @@ TBDb v{VERSAO} - PACOTE DE TESTE PARA O TABLETOP SIMULATOR
 
 O QUE E
   Um save pronto: ja traz o Global.lua, quatro zonas de mao em CRUZ (White sul, Brown norte,
-  Red oeste, Blue leste, a 27 unidades do centro) e mesa grande. As imagens NAO precisam de URL:
+  Red oeste, Blue leste, a 29 unidades do centro) e mesa grande. As imagens NAO precisam de URL:
   o jogo lista a pasta Assets/ do GitHub (llltrylll/TTD, branch teste-1) e aplica tudo sozinho.
 
 PASSO A PASSO

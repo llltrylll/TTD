@@ -2093,27 +2093,27 @@ local function player_layout(pid)
   -- compartilhada. A trilha é uma peça separada ao lado direito do tabuleiro.
   local L = {
     board_x=0, board_z=5.30,
-    hand_dx=0, hand_dz=2.50,
+    hand_dx=0, hand_dz=2.55,
     hand_step=0.95, hand_scale={0.82,0.10,1.15},
-    action_dz=3.48,
+    action_dz=3.75,
     action_slots={evolve=-2.40,coin=-1.20,draw=0,skull=1.20,military_damage=2.40},
-    action_scale={7.00,0.045,0.58},
+    action_scale={6.00,0.045,0.70},
     -- Faixa de apoio em cinco zonas separadas e com o mesmo espaçamento.
-    deck_dx=-2.65, discard_dx=-1.25, innovation_dx=0.15, invocation_dx=1.55, extras_dx=2.95,
-    piles_dz=4.45, pile_scale={1.12,0.055,0.74},
+    deck_dx=-2.80, discard_dx=-1.40, innovation_dx=0.00, invocation_dx=1.40, extras_dx=2.80,
+    piles_dz=4.72, pile_scale={1.12,0.055,0.74},
     -- Dois mapas oficiais, inventário de mapas e terreno/inventário.
-    map_slot_dx={-2.40,-1.10}, map_slot_dz=5.35,
-    map_inventory_dx=0.20, map_inventory_dz=5.35,
+    map_slot_dx={-2.62,-1.57}, map_slot_dz=5.83,
+    map_inventory_dx=-0.42, map_inventory_dz=5.83,
     map_scale={0.70,0.065,0.98}, inventory_scale={0.30,0.045,0.42},
-    terrain_x=1.50, terrain_slot_dz=5.35, terrain_inventory_dz=5.35,
-    terrain_inventory_x=2.80, terrain_scale={0.70,0.06,0.98},
-    field_dx=0, field_rows={6.35,7.00,7.65},
+    terrain_x=1.39, terrain_slot_dz=5.83, terrain_inventory_dz=5.83,
+    terrain_inventory_x=2.54, terrain_scale={0.70,0.06,0.98},
+    field_dx=0, field_rows={6.87,7.52,8.17},
     field_x_start=-2.79, field_x_step=0.62,
     field_scale={0.54,0.06,0.59},
-    field_board_scale={6.90,0.045,2.18},
+    field_board_scale={6.90,0.045,2.10},
     enemy_scale={0.45,0.075,0.51},
     track_card_scale={0.44,0.07,0.50},
-    mat_x_min=-3.80, mat_x_max=3.80, mat_z_min=1.80, mat_z_max=8.95,
+    mat_x_min=-3.80, mat_x_max=3.80, mat_z_min=1.80, mat_z_max=9.50,
     -- Trilha do PDF: peça própria ao lado direito do tabuleiro.
     track_cols=11, track_rows=7, track_x_step=0.62, track_z_step=0.65,
     track_gap=0.50, track_tile_w=7.50, track_tile_d=5.10,
@@ -2471,6 +2471,22 @@ local function custom_card_scale(scale)
   return {x=sx / CARD_BASE_WIDTH, y=1.0, z=sz / CARD_BASE_HEIGHT}
 end
 
+local function add_flat_click(obj, fn, tooltip)
+  -- sobre o tapete: um botao transparente do tamanho do bloco (unidades de mundo)
+  local sx,sy,sz
+  sx,sy,sz = 1,1,1
+  pcall(function() local sc=obj.getScale(); sx=tonumber(sc.x) or 1; sy=tonumber(sc.y) or 1; sz=tonumber(sc.z) or 1 end)
+  local oy = 0.78
+  pcall(function() oy = tonumber(obj.getPosition().y) or 0.78 end)
+  pcall(function()
+    obj.createButton({click_function=fn, function_owner=Global, label="",
+      position={0,(0.8575+0.03-oy)/math.max(sy,0.001),0},
+      scale={1/math.max(sx,0.001),1/math.max(sy,0.001),1/math.max(sz,0.001)},
+      width=math.max(10,math.floor(sx*0.96*1000)), height=math.max(10,math.floor(sz*0.96*1000)),
+      font_size=1, color={r=0,g=0,b=0,a=0.02}, font_color={r=1,g=1,b=1,a=0}, tooltip=tooltip or ""})
+  end)
+end
+
 local function add_click_overlay(obj, width, height, tooltip)
   pcall(function()
     obj.createButton({
@@ -2746,6 +2762,20 @@ local function obj_scale(obj)
   return sx,sy,sz
 end
 
+-- Blocos decorativos "planos" ficam ABAIXO do tapete (o PNG e o que se ve) e so o texto
+-- flutua por cima dele. FLAT_Y/TILE_TOP: alturas do mundo (tapete: centro 0.84, face 0.8575).
+local FLAT_Y = 0.78
+local TILE_TOP = 0.8575
+local LABEL_FLAT = false -- ligado por apply_block_properties enquanto cria os botoes de um bloco plano
+local function label_y(obj,sy)
+  if LABEL_FLAT then
+    local oy = FLAT_Y
+    pcall(function() oy = tonumber(obj.getPosition().y) or FLAT_Y end)
+    return TILE_TOP + 0.035 - oy
+  end
+  return sy*0.5+0.02
+end
+
 -- p: label, x,y,z (mundo, a partir do centro do objeto), w,h (mundo), em (altura da letra, mundo),
 --    color, font_color, tooltip, click
 local function world_button(obj,p)
@@ -2815,7 +2845,7 @@ local function add_text_label(obj,label,font_size,font_color,card_face)
   local top = (n-1)*step*0.5
   for i,line in ipairs(lines) do
     -- 1a linha em cima (para quem esta no assento, a frente e +z local)
-    world_button(obj,{label=line,x=0,y=sy*0.5+0.02,z=top-(i-1)*step,w=W,h=em*1.25,em=em,
+    world_button(obj,{label=line,x=0,y=label_y(obj,sy),z=top-(i-1)*step,w=W,h=em*1.25,em=em,
       color={r=0.025,g=0.04,b=0.06,a=0.55},font_color=font_color or {r=1,g=1,b=1,a=1}})
   end
 end
@@ -2823,7 +2853,7 @@ end
 -- Titulo decorativo (nao usado hoje; mantido por compatibilidade). t.x,t.z,t.w,t.h em mundo.
 local function add_title_button(obj,t)
   local sx,sy,sz = obj_scale(obj)
-  world_button(obj,{label=t.label,x=t.x or 0,y=sy*0.5+0.02,z=t.z or 0,w=t.w or sx*0.9,h=t.h or 0.4,em=t.em or 0.25,
+  world_button(obj,{label=t.label,x=t.x or 0,y=label_y(obj,sy),z=t.z or 0,w=t.w or sx*0.9,h=t.h or 0.4,em=t.em or 0.25,
     color={r=0.07,g=0.12,b=0.10,a=0.96},font_color={r=0.88,g=0.97,b=0.88,a=1},tooltip=t.tooltip})
 end
 
@@ -2833,7 +2863,7 @@ local function add_cell_label(obj,label,font_size,font_color)
   local nlines = 1
   for _ in string.gmatch(tostring(label or ""),string.char(10)) do nlines = nlines + 1 end
   local em = math.min(0.30*((tonumber(font_size) or 24)/24), sx*0.34, sz*0.80/(nlines*1.25))
-  world_button(obj,{label=tostring(label or ""),x=0,y=sy*0.5+0.02,z=0,w=sx*0.92,h=em*1.25*nlines,em=em,
+  world_button(obj,{label=tostring(label or ""),x=0,y=label_y(obj,sy),z=0,w=sx*0.92,h=em*1.25*nlines,em=em,
     color={r=0,g=0,b=0,a=0},font_color=font_color or {r=0.98,g=0.88,b=0.68,a=1}})
 end
 
@@ -2849,7 +2879,7 @@ local function add_action_bar_buttons(obj)
   local cw = sx/#actions
   for i,action in ipairs(actions) do
     local x=(i-(#actions+1)/2)*cw
-    world_button(obj,{label=action.icon.."\n"..action.label,x=x,y=sy*0.5+0.02,z=0,w=cw*0.92,h=sz*0.9,em=math.min(0.22,cw*0.12),
+    world_button(obj,{label=action.icon.."\n"..action.label,x=x,y=label_y(obj,sy),z=0,w=cw*0.92,h=sz*0.9,em=math.min(0.22,cw*0.12),
       color={r=0.12,g=0.17,b=0.22,a=0.96},font_color={r=0.97,g=0.94,b=0.86,a=1},tooltip="Arraste a carta selecionada para esta ação"})
   end
 end
@@ -2868,6 +2898,7 @@ local function apply_block_properties(obj,key,name,description,color,pos,scale,r
   pcall(function() obj.locked=opts.locked==true end)
   pcall(function() obj.interactable=opts.interactable~=false end)
   clear_object_buttons(obj)
+  LABEL_FLAT = opts.flat == true
   if opts.cell_label then
     add_cell_label(obj,opts.cell_label,opts.font_size,opts.font_color)
   elseif opts.title then
@@ -2877,7 +2908,10 @@ local function apply_block_properties(obj,key,name,description,color,pos,scale,r
   else
     add_text_label(obj,opts.label or name,opts.font_size,opts.font_color,false)
   end
-  if opts.enemy_click then add_enemy_click(obj,opts.enemy_status)
+  LABEL_FLAT = false
+  if opts.flat and opts.deck_view then add_flat_click(obj,"TBDB_UI_DeckClick","Clique para inspecionar a ordem completa do deck")
+  elseif opts.flat and opts.selectable then add_flat_click(obj,"TBDB_UI_CardClick",opts.click_tooltip or "Clique para selecionar")
+  elseif opts.enemy_click then add_enemy_click(obj,opts.enemy_status)
   elseif opts.deck_view then
     pcall(function() obj.createButton({click_function="TBDB_UI_DeckClick",function_owner=Global,label="",position={0,0.055,0},width=1300,height=1750,font_size=1,color={r=0,g=0,b=0,a=0.02},font_color={r=1,g=1,b=1,a=0},tooltip="Clique para inspecionar a ordem completa do deck"}) end)
   elseif opts.selectable then add_click_overlay(obj, opts.click_width or 900, opts.click_height or 1200, opts.click_tooltip or "Clique para selecionar") end
@@ -2890,6 +2924,10 @@ local function cards_textured()
   local function ok(v) return string.match(tostring(v or ""),"^https?://%S+$")~=nil end
   return ok(assets.face) and ok(assets.back)
 end
+
+TBDB.FLAT_PREFIXES = {"TRACKBOARD|","TRACKCELL|","TRACKTITLE|","FIELDBOARD|","FIELDTITLE|","FIELDCELL|","ACTIONBAR|",
+  "PLAYERHEADER|","PILE|","MAPINVZONE|","TERRAININVZONE|","SHARED|CENTRAL_TOWER","SHARED|CENTRAL_MAP","SHARED|CENTRAL_TERRAIN","SHARED|SHOP_BURN"}
+TBDB.FLAT_IF_EMPTY = {"MAPSLOT|","TERRAINSLOT|","MAPSHOP|","TERRAINSHOP|","MARKET|"}
 
 local function ensure_block(found, used, key, name, description, color, pos, scale, rotation, opts)
   opts = opts or {}
@@ -2919,11 +2957,29 @@ local function ensure_block(found, used, key, name, description, color, pos, sca
     local o2 = {}
     for k,v in pairs(opts) do o2[k]=v end
     o2.card_face = nil
+    o2.fallback_card = true
     o2.label = opts.label or name
     o2.font_size = opts.font_size and math.min(opts.font_size,28) or 22
     o2.font_color = {r=0.97,g=0.97,b=0.9}
     if not o2.selectable and not o2.enemy_click and not o2.deck_view then o2.selectable = false end
     return ensure_block(found,used,key,name,description,{r=0.16,g=0.19,b=0.25},pos,scale,rotation,o2)
+  end
+  -- zonas planas (molduras, titulos, contadores, espacos vazios): ficam sob o tapete
+  if not opts.fallback_card and not opts.flat then
+    local flat = false
+    for _,pre in ipairs(TBDB.FLAT_PREFIXES) do if string.sub(key,1,#pre) == pre then flat = true break end end
+    if not flat then
+      for _,pre in ipairs(TBDB.FLAT_IF_EMPTY) do if string.sub(key,1,#pre) == pre then flat = true break end end
+    end
+    if flat then
+      local o4 = {}
+      for k,v in pairs(opts) do o4[k]=v end
+      o4.flat = true
+      opts = o4
+      pos = {x=pos.x, y=FLAT_Y, z=pos.z}
+      local thick = math.min(vec_num(scale,"y",2,0.04),0.045)
+      scale = {vec_num(scale,"x",1,1), thick, vec_num(scale,"z",3,1)}
+    end
   end
   used[key] = true
   local obj = found[key]
@@ -4232,7 +4288,7 @@ local function action_for_drop(pid,memo,obj)
   local lx,lz=world_to_seat(pid,pos)
   local L=player_layout(pid)
   local function action_slot(name)
-    return in_rect(lx,lz,L.action_slots[name],L.action_dz,0.48,0.28)
+    return in_rect(lx,lz,L.action_slots[name],L.action_dz,0.56,0.34)
   end
   local discard=in_rect(lx,lz,L.discard_dx,L.piles_dz,0.72,0.70)
   local field_slot=field_slot_from_coords(lx,lz,L)

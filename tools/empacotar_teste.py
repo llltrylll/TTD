@@ -12,7 +12,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent.parent
 VERSAO = re.search(r'M\.VERSAO\s*=\s*"([^"]+)"', (ROOT / "Global.lua").read_text(encoding="utf-8")).group(1)
 NOME = f"TBDb_v{VERSAO}_TESTE"
-DIST = 27.0  # distância das zonas de mão ao centro (escala 2.0 do layout precisa de ~26.3)
+DIST = 29.0  # distância das zonas de mão ao centro (escala 2.0 do layout precisa de ~27.4)
 
 # cor, posição (x, z), rotY: frente=(sen yaw, cos yaw), todos olhando para o centro
 SEATS = [("White", 0, -DIST, 0), ("Brown", 0, DIST, 180), ("Red", -DIST, 0, 90), ("Blue", DIST, 0, 270)]

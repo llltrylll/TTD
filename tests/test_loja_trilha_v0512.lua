@@ -22,9 +22,9 @@ local function seat(color,x,z,yaw)
   local rx,rz=math.floor(math.cos(a)+0.5),-math.floor(math.sin(a)+0.5)
   return {admin=true,color=color,getHandTransform=transform({x=x,y=0,z=z},{x=0,y=yaw,z=0},{x=rx,y=0,z=rz},{x=fx,y=0,z=fz})}
 end
--- TBDB_ESC=2 roda a mesma bateria na escala padrao do jogo (2.0, assentos a 27 do centro).
+-- TBDB_ESC=2 roda a mesma bateria na escala padrao do jogo (2.0, assentos a 29 do centro).
 local ESC=tonumber(os.getenv('TBDB_ESC')) or 1
-local D=(ESC==1) and 16 or 27
+local D=(ESC==1) and 16 or 29
 Player={
   White=seat('White',0,-D,0), Brown=seat('Brown',0,D,180), Red=seat('Red',-D,0,90), Blue=seat('Blue',D,0,270),
 }
@@ -443,5 +443,29 @@ do
   end
   assert(checked>100,'many label buttons checked: '..checked)
   assert(not bad,bad)
+end
+-- 9) Zonas planas: blocos decorativos ficam POR BAIXO da peca do tapete (topo <= 0.8225, base da peca)
+--    e so o rotulo (botao) flutua acima da arte (y de mundo >= 0.8575, topo da peca).
+do
+  local flat_prefixes={'TRACKCELL|','FIELDCELL|','FIELDBOARD|','TRACKBOARD|','ACTIONBAR|','PILE|','PLAYERHEADER|','MAPINVZONE|','TERRAININVZONE|','SHARED|SHOP_BURN'}
+  local n_flat,n_lab=0,0
+  for _,o in ipairs(registry) do
+    local m=o.memo or ''
+    local is_flat=false
+    for _,pf in ipairs(flat_prefixes) do if string.sub(m,1,#pf)==pf then is_flat=true end end
+    if is_flat and o.tag~='Card' and not o.fallback_card then
+      n_flat=n_flat+1
+      local sc,pos=o.getScale(),o.getPosition()
+      assert(pos.y+sc.y/2<=0.8226,'flat block pokes through the mat: '..m..' top='..(pos.y+sc.y/2))
+      for _,b in ipairs(o.buttons or {}) do
+        if b.label and b.label~='' and b.scale then
+          n_lab=n_lab+1
+          assert(pos.y+b.position[2]*sc.y>=0.8574,'flat label hidden under the mat: '..m)
+        end
+      end
+    end
+  end
+  assert(n_flat>200,'flat zones checked: '..n_flat)
+  assert(n_lab>50,'flat labels checked: '..n_lab)
 end
 print('LOJA/TRILHA/CRUZ v0.5.12 PASS (escala '..ESC..', assentos a '..D..'): auto assets,: 6 towers + 3 maps + 3 terrains, burn zone (pay, replace, unlimited, no coins), 36-cell PDF track, cross layout')
