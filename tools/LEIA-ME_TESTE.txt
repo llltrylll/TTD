@@ -62,3 +62,9 @@ SE ALGO ESTIVER ERRADO
   - Mesa menor que o layout (APERTADO): me diga a distancia que o SeatReport mostrou.
   - Tapetes sem imagem: o chat mostra qual arquivo/URL falhou; confirme que ha internet e que os PNGs
     estao em Assets/ da branch teste-1.
+
+TAPETES SOBREPOSTOS / AMONTOADOS (zonas de mao do TTS no lugar errado)
+  O jogo agora NAO depende mais da posicao das zonas de mao: se elas estiverem coladas no centro ou
+  viradas errado, os tapetes usam ancoras fixas em cruz (White sul, Brown norte, Red oeste, Blue leste).
+  lua TBDB_SeatReport()       mostra, por assento, se usou a zona de mao ou a ancora fixa
+  lua TBDB_Assentos("fixo")   forca as ancoras em cruz   ("mao" = so zonas de mao, "auto" = padrao)

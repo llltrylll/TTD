@@ -89,3 +89,7 @@ A geometria é desenhada em unidades de projeto (escala 1, peças miúdas: casas
 - `tools/gerar_tapete.py` redesenha os PNGs e o fixture a partir do layout real; rode de novo se mudar qualquer coordenada.
 - `tools/gerar_previa.py` está obsoleto (assumia blocos opacos); a prévia agora é o próprio PNG em `Assets/`.
 - Não verificado no TTS real: apenas no mock (teste confere alturas: bloco plano ≤ 0.8225, rótulo ≥ 0.8575).
+
+## Assentos fixos em cruz (corrige tapetes empilhados)
+
+Antes a posição de cada tapete vinha só da zona de mão do TTS; num save com zonas de mão perto do centro (ou viradas errado) os quatro tapetes ficavam um dentro do outro. Agora o modo padrão `auto` usa a zona de mão **só se** ela estiver no lado certo, virada para o centro e longe o bastante; caso contrário usa uma âncora fixa (White sul, Brown norte, Red oeste, Blue leste, ~28 unidades do centro na escala 2). `lua TBDB_Assentos("fixo"|"mao"|"auto")` troca o modo; `TBDB_SeatReport()` informa a origem de cada assento. Teste: `tests/test_assentos_v0512.lua` (com zonas de mão ruins, nenhum tapete se sobrepõe; no modo `mao` o teste reproduz a sobreposição).

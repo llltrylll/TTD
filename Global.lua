@@ -2005,7 +2005,56 @@ local function vec_num(v, key, idx, fallback)
   return tonumber(x) or fallback
 end
 
+-- ASSENTOS FIXOS EM CRUZ. A posicao do tapete NAO depende mais so da zona de mao do
+-- TTS (cada mesa/save tem zonas em lugares diferentes e os quatro tapetes acabavam
+-- empilhados). Modo "auto" (padrao): usa a zona de mao se ela estiver no lado certo, virada
+-- para o centro e longe o bastante; senao usa a ancora fixa abaixo. TBDB_Assentos("fixo"|"mao"|"auto").
+local SEAT_YAW = {White=0, Brown=180, Red=90, Blue=270}
+local function seat_axis_ns(pid) return pid=="White" or pid=="Brown" end
+local function seat_need(pid)
+  -- distancia minima do centro (mundo), igual ao calculo do TBDB_SeatReport
+  local L = TBDB.player_layout and TBDB.player_layout(pid) or {mat_z_max=9.5}
+  local shop = TBDB.SHOP_LAYOUT or {mat_w=7.8, mat_d=5.6}
+  local half = seat_axis_ns(pid) and (shop.mat_d or 5.6)/2 or (shop.mat_w or 7.8)/2
+  local S = tonumber(TBDB_G and TBDB_G.layout_scale) or TBDB.ESCALA_PADRAO or 2
+  return ((L.mat_z_max or 9.5) + half + 0.30) * S
+end
+local function seat_anchor(pid)
+  local yaw = SEAT_YAW[pid]
+  local D = math.ceil(math.max(seat_need("White"), seat_need("Red")) + 0.5)
+  local a = math.rad(yaw)
+  local fx, fz = math.sin(a), math.cos(a)
+  local rx, rz = math.cos(a), -math.sin(a)
+  return {
+    position={x=-fx*D, y=0, z=-fz*D},
+    rotation={x=0,y=yaw,z=0},
+    right={x=rx,y=0,z=rz},
+    forward={x=fx,y=0,z=fz},
+    up={x=0,y=1,z=0},
+  }
+end
+local function seat_hand_acceptable(pid, f)
+  local yaw = SEAT_YAW[pid]
+  if not yaw then return true end
+  local a = math.rad(yaw)
+  local ex, ez = math.sin(a), math.cos(a)
+  if f.forward.x*ex + f.forward.z*ez < 0.95 then return false end       -- nao esta virada como a cruz pede
+  local px, pz = f.position.x, f.position.z
+  local ahead = -(px*f.forward.x + pz*f.forward.z)                      -- ate o centro, andando para a frente
+  local lateral = math.abs(px*f.right.x + pz*f.right.z)
+  return ahead >= seat_need(pid) - 0.5 and lateral <= 3
+end
+
 local function seat_frame(pid)
+  local f = TBDB.seat_frame_raw(pid)
+  local mode = TBDB_G and TBDB_G.seat_mode or "auto"
+  if SEAT_YAW[pid] and mode ~= "mao" then
+    if mode == "fixo" or not seat_hand_acceptable(pid, f) then return seat_anchor(pid) end
+  end
+  return f
+end
+
+function TBDB.seat_frame_raw(pid)
   local fallback = {
     position={x=0,y=0,z=9},
     rotation={x=0,y=0,z=0},
@@ -3709,6 +3758,19 @@ function TBDB_Teste4()
   printToAll("TBDb: teste com 4 assentos iniciado (White sul, Brown norte, Red oeste, Blue leste).",{0.55,1,0.65})
 end
 
+-- Assentos: lua TBDB_Assentos("fixo")  ancoras em cruz (ignora as zonas de mao do TTS)
+--           lua TBDB_Assentos("mao")   so usa as zonas de mao       lua TBDB_Assentos("auto") padrao
+function TBDB_Assentos(modo)
+  if modo~="fixo" and modo~="mao" and modo~="auto" then
+    printToAll("TBDb: modo dos assentos = "..tostring(TBDB_G.seat_mode or "auto").."  (use lua TBDB_Assentos(\"fixo\"), \"mao\" ou \"auto\")",{0.7,0.9,1})
+    return
+  end
+  TBDB_G.seat_mode=modo
+  destroy_visuals()
+  TBDB_UI_Refresh()
+  printToAll("TBDb: assentos = "..modo..". Rode lua TBDB_SeatReport() para conferir.",{0.55,1,0.65})
+end
+
 function TBDB_SeatReport()
   printToAll("TBDb: relatório dos assentos (x, z em unidades do TTS)",{0.7,0.9,1})
   for _,pid in ipairs({"White","Brown","Red","Blue"}) do
@@ -3722,6 +3784,9 @@ function TBDB_SeatReport()
       local ahead=-(px*fx+pz*fz)
       local L=player_layout(pid)
       local corner=local_to_world(pid,L.mat_x_max,L.mat_z_max,0)
+      local raw=TBDB.seat_frame_raw(pid)
+      local usa_mao=(f.position.x==raw.position.x and f.position.z==raw.position.z)
+      printToAll("  "..pid..": origem = "..(usa_mao and "zona de mao do TTS" or "ancora fixa em cruz (zona de mao ignorada: fora de lugar)"))
       printToAll(string.format(
         "  %s: mao(%.1f, %.1f) dist_centro=%.1f  frente(%.0f,%.0f) direita(%.0f,%.0f)  ate_o_centro_a_frente=%.1f  canto_do_tapete(%.1f, %.1f)",
         pid,px,pz,dist,fx,fz,rx,rz,ahead,vec_num(corner,"x",1,0),vec_num(corner,"z",3,0)))
