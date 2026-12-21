@@ -174,11 +174,11 @@ SUPPORT = [  # (chave dx no layout, id, cor)
     ("invocation_dx", "INVOCATION", "violet"),
     ("extras_dx", "EXTRAS", "gold"),
 ]
-# Tamanho dos blocos de inventário: literal {0.86,0.05,0.86} no Global.lua
-# (add_map_zones / add_terrain_zones). O teste confere que ainda é verdade.
-INVENTORY_ZONE = 0.86
+# Blocos de inventário: L["inv_zone"] = {largura, espessura, profundidade} vindo do
+# layout (player_layout no Global.lua). Usado pelos blocos nativos e pelo tapete,
+# então largura e profundidade não podem divergir.
 # Blocos nativos: tamanho de ACTIONBAR e dos tabuleiros vem do layout.
-HAND_HALF = 3.37  # meia-extensão das cartas da mão (até 7 cartas, passo 0.95)
+HAND_HALF = 3.00  # meia-extensão das cartas da mão (até 7 cartas, passo 0.95)
 
 
 def build_player_tile(L, geo, tile):
@@ -216,8 +216,9 @@ def build_player_tile(L, geo, tile):
     act_x2 = L["board_x"] + L["action_scale"][0] / 2
 
     # --- coluna-índice da esquerda (x 1.95..2.25) --------------------------
-    bar_x = x1 + 0.12
-    txt_x = x1 + 0.205
+    # barra e rótulo bem na borda: o rótulo não pode encostar na primeira casa de ações (x ≈ -3.78)
+    bar_x = x1 + 0.04
+    txt_x = x1 + 0.12
     bands = [
         ("01", "MÃO", hand_lo - 0.005, hand_hi + 0.045, "mute"),
         ("02", "AÇÕES", act_lo, act_hi, "blue"),
@@ -276,9 +277,10 @@ def build_player_tile(L, geo, tile):
     cells = []
     for i, cx in enumerate(L["map_slot_dx"], start=1):
         cells.append((cx, L["map_slot_dz"], L["map_scale"][0], L["map_scale"][2], "indigo", f"mapslot:{i}", "mapslot"))
-    cells.append((L["map_inventory_dx"], L["map_inventory_dz"], INVENTORY_ZONE, INVENTORY_ZONE, "indigo", "mapinv", "mapinv"))
+    inv_w, inv_d = L["inv_zone"][0], L["inv_zone"][2]
+    cells.append((L["map_inventory_dx"], L["map_inventory_dz"], inv_w, inv_d, "indigo", "mapinv", "mapinv"))
     cells.append((L["terrain_x"], L["terrain_slot_dz"], L["terrain_scale"][0], L["terrain_scale"][2], "brown", "terrain", "terrain"))
-    cells.append((L["terrain_inventory_x"], L["terrain_inventory_dz"], INVENTORY_ZONE, INVENTORY_ZONE, "brown", "terraininv", "terraininv"))
+    cells.append((L["terrain_inventory_x"], L["terrain_inventory_dz"], inv_w, inv_d, "brown", "terraininv", "terraininv"))
     for cx, cz, w, d, col, zid, kind in cells:
         zx1, zx2 = cx - w / 2 - 0.03, cx + w / 2 + 0.03
         zz1, zz2 = cz - d / 2 - 0.01, cz + d / 2 + 0.01

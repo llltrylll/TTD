@@ -207,9 +207,9 @@ local function to_world(pid,lx,lz,y)
   return {x=p.x+r.x*lx+f.x*lz,y=y or 1.4,z=p.z+r.z*lx+f.z*lz}
 end
 local shared= center_by_memo('MARKET|'..tostring(TBDB_G.market[1].uid))
-assert(shared and math.abs(shared.x)<5.0 and shared.z==-1.62,'tower market must be anchored to the shared table centre')
+assert(shared and math.abs(shared.x)<5.0*ESC and math.abs(shared.z-(-1.75*ESC))<0.001,'tower market must be anchored to the shared table centre')
 local terrain_shared=center_by_memo('TERRAINSHOP|'..tostring(TBDB_G.terrain_shop[1].uid))
-assert(terrain_shared and math.abs(terrain_shared.x-0.56)<0.01 and terrain_shared.z==0.45,'terrain offers must be physically central and shared')
+assert(terrain_shared and math.abs(terrain_shared.x-0.65*ESC)<0.01 and math.abs(terrain_shared.z-0.35*ESC)<0.001,'terrain offers must be physically central and shared')
 local map_shared=center_by_memo('MAPSHOP|EMPTY|1')
 -- Maps may be unavailable under the PDF's <=20 initial shop restriction; empty spaces remain in the central layout.
 assert(map_shared~=nil,'the central map row should show three labelled spaces, even if empty')
@@ -253,18 +253,26 @@ end
 
 -- Exact local-space zoning check: player hand, actions, five support piles,
 -- map/terrain row, field grid and track board must have positive gaps.
-local local_zones={{name='header',x=0,z=1.85,w=3.90,d=0.14},
- {name='hand',x=0,z=2.55,w=5.80,d=1.15},
- {name='action bar',x=0,z=3.75,w=6.00,d=0.70}}
-for i,x in ipairs({-2.80,-1.40,0.00,1.40,2.80}) do
-  local_zones[#local_zones+1]={name='support '..i,x=x,z=4.72,w=1.12,d=0.74}
+-- Medidas lidas do layout real (TBDB.player_layout), não digitadas aqui.
+local L=TBDB.player_layout('White')
+local local_zones={
+ {name='header',x=L.board_x,z=L.header_dz,w=L.header_scale[1],d=L.header_scale[3]},
+ {name='hand',x=L.hand_dx,z=L.hand_dz,w=6.00,d=L.hand_scale[3]},  -- 7 cartas no passo hand_step
+ {name='action bar',x=0,z=L.action_dz,w=L.action_scale[1],d=L.action_scale[3]},
+}
+for _,k in ipairs({'deck_dx','discard_dx','innovation_dx','invocation_dx','extras_dx'}) do
+  local_zones[#local_zones+1]={name='pile '..k,x=L[k],z=L.piles_dz,w=L.pile_scale[1],d=L.pile_scale[3]}
 end
-for i,x in ipairs({-2.62,-1.57}) do local_zones[#local_zones+1]={name='map slot '..i,x=x,z=5.83,w=0.70,d=0.98} end
-local_zones[#local_zones+1]={name='map inventory',x=-0.42,z=5.83,w=0.86,d=0.86}
-local_zones[#local_zones+1]={name='active terrain',x=1.39,z=5.83,w=0.70,d=0.98}
-local_zones[#local_zones+1]={name='terrain inventory',x=2.54,z=5.83,w=0.86,d=0.86}
-local_zones[#local_zones+1]={name='field 3x10',x=0,z=7.52,w=6.90,d=2.10}
-local_zones[#local_zones+1]={name='track 36 (peça ao lado)',x=8.05,z=4.35,w=6.95,d=4.60}
+for i,x in ipairs(L.map_slot_dx) do
+  local_zones[#local_zones+1]={name='map slot '..i,x=x,z=L.map_slot_dz,w=L.map_scale[1],d=L.map_scale[3]}
+end
+local_zones[#local_zones+1]={name='map inventory',x=L.map_inventory_dx,z=L.map_inventory_dz,w=L.inv_zone[1],d=L.inv_zone[3]}
+local_zones[#local_zones+1]={name='active terrain',x=L.terrain_x,z=L.terrain_slot_dz,w=L.terrain_scale[1],d=L.terrain_scale[3]}
+local_zones[#local_zones+1]={name='terrain inventory',x=L.terrain_inventory_x,z=L.terrain_inventory_dz,w=L.inv_zone[1],d=L.inv_zone[3]}
+local field_rows=L.field_rows
+local_zones[#local_zones+1]={name='field 3x10',x=0,z=(field_rows[1]+field_rows[3])/2,
+  w=L.field_x_step*9+L.field_scale[1],d=(field_rows[3]-field_rows[1])+L.field_scale[3]}
+local_zones[#local_zones+1]={name='track 36 (peça ao lado)',x=L.track_dx,z=L.track_dz,w=L.track_tile_w,d=L.track_tile_d}
 for i,a in ipairs(local_zones) do
   for j=i+1,#local_zones do
     local b=local_zones[j]
@@ -378,11 +386,12 @@ for _,o in ipairs(by_memo_prefix('CARD|White|')) do
   if o.memo=='CARD|White|'..tostring(tower_in_hand.uid) then tower_obj=o break end
 end
 assert(tower_obj,'tower in hand has a physical face-up CustomDeck card')
-tower_obj.setPosition(to_world('White',-2.79,6.87))
+-- centro do slot 01 do campo: field_x_start=-3.60, field_rows[1]=6.55 (Global.lua, player_layout)
+tower_obj.setPosition(to_world('White',-3.60,6.55))
 onObjectDrop('White',tower_obj)
 assert(#W.campo==1 and W.campo[1]._field_slot==1,'tower dropped onto slot 01 enters that exact field slot')
 TBDB_UI_Refresh()
-local white_slot_pos=tower_obj.getPosition(); local white_expected=to_world('White',-2.79,6.87,1.36)
+local white_slot_pos=tower_obj.getPosition(); local white_expected=to_world('White',-3.60,6.55,1.36)
 assert(math.abs(white_slot_pos.x-white_expected.x)<0.02 and math.abs(white_slot_pos.z-white_expected.z)<0.02,'physical tower card snaps to the exact center of Field slot 01')
 local field_board=by_memo_prefix('FIELDBOARD|White')[1]
 assert(field_board and #by_memo_prefix('FIELDCELL|White|')==30,'30 fixed field cells persist after the tower is placed')
@@ -399,11 +408,12 @@ for _,pid in ipairs({'Brown','Red','Blue'}) do
     if o.memo=='CARD|'..pid..'|'..tostring(fixture.uid) then physical=o break end
   end
   assert(physical,'tower exists as a physical card for '..pid)
-  physical.setPosition(to_world(pid,-2.79,6.87))
+  -- centro do slot 01 do campo (field_x_start=-3.60, field_rows[1]=6.55)
+  physical.setPosition(to_world(pid,-3.60,6.55))
   onObjectDrop(pid,physical)
   assert(#P.campo==1 and P.campo[1]._field_slot==1,'tower dropped into slot 01 is placed correctly for '..pid)
   TBDB_UI_Refresh()
-  local snap=physical.getPosition(); local expected=to_world(pid,-2.79,6.87,1.36)
+  local snap=physical.getPosition(); local expected=to_world(pid,-3.60,6.55,1.36)
   assert(math.abs(snap.x-expected.x)<0.02 and math.abs(snap.z-expected.z)<0.02,'tower physically snaps to slot 01 for '..pid)
 end
 
@@ -417,7 +427,8 @@ for _,o in ipairs(by_memo_prefix('CARD|White|')) do
 end
 assert(discard_obj,'hand card has a draggable physical card object')
 local hand_before=#W.hand; local discard_before_manual=#W.discard
-discard_obj.setPosition(to_world('White',-1.40,4.72))
+-- centro da zona CEMITÉRIO/DESCARTE (discard_dx=-1.62, piles_dz=3.95)
+discard_obj.setPosition(to_world('White',-1.62,3.95))
 onObjectDrop('White',discard_obj)
 assert(#W.hand==hand_before-1 and #W.discard==discard_before_manual+1,'cemetery drop removes the hand card and records it in the discard pile')
 TBDB_UI_Refresh()
@@ -437,7 +448,7 @@ for _,pid in ipairs({'Brown','Red','Blue'}) do
   end
   assert(physical,'physical hand card exists for cemetery test: '..pid)
   local hand_before=#P.hand; local discard_before=#P.discard
-  physical.setPosition(to_world(pid,-1.40,4.72))
+  physical.setPosition(to_world(pid,-1.62,3.95))  -- zona CEMITÉRIO/DESCARTE
   onObjectDrop(pid,physical)
   assert(#P.hand==hand_before-1 and #P.discard==discard_before+1,'cemetery receives card from rotated quadrant '..pid)
   TBDB_UI_Refresh()
@@ -449,16 +460,16 @@ for _,o in ipairs(by_memo_prefix('MARKET|')) do if string.match(o.memo,'^MARKET|
 assert(market_obj,'tower market card exists')
 local market_uid=tonumber(string.match(market_obj.memo,'(%d+)$'))
 local discard_before=#W.discard
-market_obj.setPosition(to_world('White',-2.79,6.87)) -- White's first numbered field cell.
+market_obj.setPosition(to_world('White',-3.60,6.55)) -- White's first numbered field cell (slot 01).
 onObjectDrop('White',market_obj)
 assert(#W.discard==discard_before+1,'dropping a shared tower offer on CAMPO purchases it into the discard')
 assert(W.compras.meio==1,'one market purchase was charged for this turn')
 
 -- The same shared market must work from the other three player quadrants.
 local other_field_targets={
-  Brown=to_world('Brown',-2.79,6.87),
-  Red=to_world('Red',-2.79,6.87),
-  Blue=to_world('Blue',-2.79,6.87),
+  Brown=to_world('Brown',-3.60,6.55),
+  Red=to_world('Red',-3.60,6.55),
+  Blue=to_world('Blue',-3.60,6.55),
 }
 for pid,target in pairs(other_field_targets) do
   local player=TBDB_G.players[pid]
@@ -480,14 +491,14 @@ for _,o in ipairs(by_memo_prefix('TERRAINSHOP|')) do if string.match(o.memo,'^TE
 assert(terrain_shop_obj,'one of the three shared terrain offers exists as ASCII Art')
 local terrain_price=TBDB_G.terrain_shop[1].custo
 local before_coins=W.coins
-terrain_shop_obj.setPosition(to_world('White',2.54,5.83)) -- personal terrain inventory target
+terrain_shop_obj.setPosition(to_world('White',L.terrain_inventory_x,L.terrain_inventory_dz)) -- personal terrain inventory target
 onObjectDrop('White',terrain_shop_obj)
 assert(#W.terrain_inventory==1,'purchased terrain enters White personal inventory')
 assert(W.coins==before_coins-terrain_price,'terrain purchase debits the buyer only')
 local terrain_inv
 for _,o in ipairs(by_memo_prefix('TERRAININV|White|')) do terrain_inv=o break end
 assert(terrain_inv,'owned terrain appears in personal inventory')
-terrain_inv.setPosition(to_world('White',1.39,5.83)) -- one active terrain slot
+terrain_inv.setPosition(to_world('White',L.terrain_x,L.terrain_slot_dz)) -- one active terrain slot
 onObjectDrop('White',terrain_inv)
 assert(W.terrain_slot and W.terrain_slots[1]==W.terrain_slot,'one and only one active terrain slot is assigned')
 assert(#W.terrain_inventory==0,'equipped terrain leaves personal inventory')
@@ -499,14 +510,14 @@ assert(generated>=income and W.coins==coins_before_income+generated,'active terr
 local active_slot
 for _,o in ipairs(by_memo_prefix('TERRAINSLOT|White')) do active_slot=o end
 assert(active_slot and active_slot.locked==false,'equipped terrain object is draggable')
-active_slot.setPosition(to_world('White',2.54,5.83))
+active_slot.setPosition(to_world('White',L.terrain_inventory_x,L.terrain_inventory_dz))
 onObjectDrop('White',active_slot)
 assert(not W.terrain_slot and #W.terrain_inventory==1,'dragging active terrain back returns it to inventory')
 
 -- Brown and Red buy the other two shared offers from their own quadrants.
 local other_terrain_targets={
-  Brown={inventory=to_world('Brown',2.54,5.83),active=to_world('Brown',1.39,5.83)},
-  Red={inventory=to_world('Red',2.54,5.83),active=to_world('Red',1.39,5.83)},
+  Brown={inventory=to_world('Brown',L.terrain_inventory_x,L.terrain_inventory_dz),active=to_world('Brown',L.terrain_x,L.terrain_slot_dz)},
+  Red={inventory=to_world('Red',L.terrain_inventory_x,L.terrain_inventory_dz),active=to_world('Red',L.terrain_x,L.terrain_slot_dz)},
 }
 for pid,targets in pairs(other_terrain_targets) do
   local player=TBDB_G.players[pid]
@@ -537,7 +548,7 @@ for _,o in ipairs(by_memo_prefix('TERRAINSHOP|')) do
 end
 assert(blue_shop,'new shared terrain offer is visible to all seats')
 TBDB_G.players.Blue.coins=100
-blue_shop.setPosition(to_world('Blue',2.54,5.83))
+blue_shop.setPosition(to_world('Blue',L.terrain_inventory_x,L.terrain_inventory_dz))
 onObjectDrop('Blue',blue_shop)
 assert(#TBDB_G.players.Blue.terrain_inventory==1,'Blue can purchase from the same public terrain shop')
 
@@ -549,19 +560,19 @@ TBDB_UI_Refresh()
 local map_shop_obj
 for _,o in ipairs(by_memo_prefix('MAPSHOP|')) do if string.match(o.memo,'^MAPSHOP|%d+$') then map_shop_obj=o break end end
 assert(map_shop_obj,'central map card exists')
-map_shop_obj.setPosition(to_world('White',-0.42,5.83))
+map_shop_obj.setPosition(to_world('White',L.map_inventory_dx,L.map_inventory_dz))
 onObjectDrop('White',map_shop_obj)
 assert(#W.map_inventory==1,'purchased map enters private map inventory')
 local map_inv
 for _,o in ipairs(by_memo_prefix('MAPINV|White|')) do map_inv=o break end
 assert(map_inv,'map inventory card is visible in own mat')
-map_inv.setPosition(to_world('White',-1.57,5.83))
+map_inv.setPosition(to_world('White',L.map_slot_dx[2],L.map_slot_dz))
 onObjectDrop('White',map_inv)
 assert(W.map_slots[2] and W.map_slots[2].nome=='Verdun','dragging map inventory card to slot 2 equips it')
 local map_slot
 for _,o in ipairs(by_memo_prefix('MAPSLOT|White|2')) do map_slot=o break end
 assert(map_slot and map_slot.locked==false,'second map slot can be picked up and returned')
-map_slot.setPosition(to_world('White',-0.42,5.83))
+map_slot.setPosition(to_world('White',L.map_inventory_dx,L.map_inventory_dz))
 onObjectDrop('White',map_slot)
 assert(not W.map_slots[2] and #W.map_inventory==1,'dragging map slot 2 to inventory returns it')
 TBDB_UI_DeckClick(deck_obj,'Blue',false)

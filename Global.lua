@@ -2137,39 +2137,45 @@ local TRAIL_PDF = {
 TBDB.TRAIL_PDF = TRAIL_PDF
 
 local function player_layout(pid)
-  -- Layout em CRUZ: cada jogador ocupa o seu lado da mesa e o tabuleiro é
-  -- centrado no eixo do assento (dx=0). O centro da mesa fica para a loja
-  -- compartilhada. A trilha é uma peça separada ao lado direito do tabuleiro.
+  -- LAYOUT REFEITO (v0.5.12, grade unica). Unidades de projeto; a escala do jogo (2.0) multiplica x e z.
+  -- Eixo local do assento: x = direita de quem senta; z = 0 na borda do jogador, cresce ate o centro.
+  -- Grade de 5 colunas (passo 1.62, zonas de 1.30) usada por pilhas, acoes e mapas/terrenos.
+  -- Folgas minimas entre zonas: 0.32. Nada sobrepoe outra zona de outra faixa.
   local L = {
-    board_x=0, board_z=5.30,
-    hand_dx=0, hand_dz=2.55,
-    hand_step=0.95, hand_scale={0.82,0.10,1.15},
-    action_dz=3.75,
-    action_slots={evolve=-2.40,coin=-1.20,draw=0,skull=1.20,military_damage=2.40},
-    action_scale={6.00,0.045,0.70},
-    -- Faixa de apoio em cinco zonas separadas e com o mesmo espaçamento.
-    deck_dx=-2.80, discard_dx=-1.40, innovation_dx=0.00, invocation_dx=1.40, extras_dx=2.80,
-    piles_dz=4.72, pile_scale={1.12,0.055,0.74},
-    -- Dois mapas oficiais, inventário de mapas e terreno/inventário.
-    map_slot_dx={-2.62,-1.57}, map_slot_dz=5.83,
-    map_inventory_dx=-0.42, map_inventory_dz=5.83,
-    map_scale={0.70,0.065,0.98}, inventory_scale={0.30,0.045,0.42},
-    terrain_x=1.39, terrain_slot_dz=5.83, terrain_inventory_dz=5.83,
-    terrain_inventory_x=2.54, terrain_scale={0.70,0.06,0.98},
-    field_dx=0, field_rows={6.87,7.52,8.17},
-    field_x_start=-2.79, field_x_step=0.62,
-    field_scale={0.54,0.06,0.59},
-    field_board_scale={6.90,0.045,2.10},
+    board_x=0,
+    header_dz=0.20, header_scale={6.00,0.04,0.20},
+    -- faixa 1: mao (tapete proprio)
+    hand_tile_z1=0.40, hand_tile_z2=2.20,
+    hand_dx=0, hand_dz=1.25, hand_step=0.95, hand_scale={0.82,0.10,1.15},
+    -- faixa 2: acoes (5 colunas)
+    action_dz=2.75, action_scale={8.00,0.045,0.80},
+    action_slots={evolve=-3.24,coin=-1.62,draw=0,skull=1.62,military_damage=3.24},
+    -- faixa 3: pilhas (5 colunas)
+    deck_dx=-3.24, discard_dx=-1.62, innovation_dx=0.00, invocation_dx=1.62, extras_dx=3.24,
+    piles_dz=3.95, pile_scale={1.30,0.055,1.00},
+    -- faixa 4: mapas (2 slots + inventario), terreno (1 slot + inventario)
+    map_slot_dx={-3.24,-1.62}, map_slot_dz=5.45,
+    map_inventory_dx=0.00, map_inventory_dz=5.45,
+    map_scale={1.30,0.065,0.90},
+    terrain_x=1.62, terrain_slot_dz=5.45, terrain_scale={1.30,0.06,0.90},
+    terrain_inventory_x=3.24, terrain_inventory_dz=5.45,
+    inventory_scale={0.38,0.045,0.34}, inv_zone={1.30,0.05,0.90}, inv_pitch_x=0.42, inv_pitch_z=0.40,
+    -- faixa 5: campo 3 linhas x 10 colunas
+    field_dx=0, field_rows={6.55,7.30,8.05},
+    field_x_start=-3.60, field_x_step=0.80,
+    field_scale={0.66,0.06,0.62},
+    field_board_scale={8.00,0.045,2.60},
     enemy_scale={0.45,0.075,0.51},
     track_card_scale={0.44,0.07,0.50},
-    mat_x_min=-3.80, mat_x_max=3.80, mat_z_min=1.80, mat_z_max=9.50,
-    -- Trilha do PDF: peça própria ao lado direito do tabuleiro.
+    -- tapete base: da faixa 2 ao fim do campo
+    base_tile_z1=2.30, mat_x_min=-4.00, mat_x_max=4.00, mat_z_min=0.40, mat_z_max=9.00,
+    -- trilha: peca propria ao lado direito do tapete base, alinhada a ele
     track_cols=11, track_rows=7, track_x_step=0.62, track_z_step=0.65,
-    track_gap=0.50, track_tile_w=7.50, track_tile_d=5.10,
-    track_scale={6.95,0.045,4.60}, track_cell_scale={0.54,0.04,0.59},
+    track_gap=0.50, track_tile_w=7.20, track_tile_d=5.10,
+    track_scale={7.20,0.045,5.10}, track_cell_scale={0.56,0.04,0.58},
   }
   L.track_dx=L.mat_x_max+L.track_gap+L.track_tile_w/2
-  L.track_dz=L.mat_z_min+L.track_tile_d/2
+  L.track_dz=L.base_tile_z1+L.track_tile_d/2
   L.track_x_start=L.track_dx-(L.track_cols-1)*L.track_x_step/2
   return L
 end
@@ -2206,12 +2212,12 @@ TBDB.track_arrow = track_arrow
 -- Loja central (coordenadas do mundo; centro da mesa = 0,0). Seis torres,
 -- três mapas, três terrenos e uma zona de descarte onde se paga para queimar.
 local SHOP = {
-  tower_x_step=1.12, tower_z=-1.62, tower_scale={0.92,0.08,1.26},
-  offer_z=0.45, offer_scale={0.92,0.06,1.26},
-  map_x={-2.80,-1.68,-0.56}, terrain_x={0.56,1.68,2.80},
-  burn_z=2.03, burn_w=6.70, burn_d=0.95,
-  tower_bar_z=-2.42, offer_bar_z=-0.62,
-  mat_w=7.80, mat_d=5.60,
+  tower_x_step=1.30, tower_z=-1.75, tower_scale={1.12,0.08,1.45},
+  offer_z=0.35, offer_scale={1.12,0.06,1.45},
+  map_x={-3.25,-1.95,-0.65}, terrain_x={0.65,1.95,3.25},
+  burn_z=2.55, burn_w=7.80, burn_d=0.80,
+  tower_bar_z=-2.80, offer_bar_z=-0.62,
+  mat_w=8.40, mat_d=6.40,
 }
 SHOP.tower_x={}
 for i=1,6 do SHOP.tower_x[i]=(i-3.5)*SHOP.tower_x_step end
@@ -3333,13 +3339,9 @@ end
 -- das folgas reais entre as faixas: nenhuma peça cobre o bloco de outra faixa.
 -- A trilha é uma peça independente, ao lado direito do tabuleiro.
 local function mat_tile_spans(L)
-  local act_hi=L.action_dz+L.action_scale[3]/2
-  local pile_lo=L.piles_dz-L.pile_scale[3]/2
-  local cut1=(act_hi+pile_lo)/2
-  local half=MAT_TILE_GAP/2
   return {
-    {id="hand", key="PLAYERMAT_HAND|", name="TAPETE MÃO ", x1=L.mat_x_min, x2=L.mat_x_max, z1=L.mat_z_min, z2=cut1-half},
-    {id="base", key="PLAYERMAT|",      name="TAPETE BASE ", x1=L.mat_x_min, x2=L.mat_x_max, z1=cut1+half,  z2=L.mat_z_max},
+    {id="hand", key="PLAYERMAT_HAND|", name="TAPETE MÃO ", x1=L.mat_x_min, x2=L.mat_x_max, z1=L.hand_tile_z1, z2=L.hand_tile_z2},
+    {id="base", key="PLAYERMAT|",      name="TAPETE BASE ", x1=L.mat_x_min, x2=L.mat_x_max, z1=L.base_tile_z1, z2=L.mat_z_max},
     {id="track",key="PLAYERMAT_TRACK|",name="TAPETE TRILHA ",
       x1=L.track_dx-L.track_tile_w/2, x2=L.track_dx+L.track_tile_w/2,
       z1=L.track_dz-L.track_tile_d/2, z2=L.track_dz+L.track_tile_d/2},
@@ -3373,8 +3375,8 @@ local function marker_set(found,used,pid,P)
   end
   ensure_block(found,used,"PLAYERHEADER|"..pid,"JOGADOR "..pid,
     "JOGADOR "..string.upper(pid).."  |  TABULEIRO INDIVIDUAL",
-    {r=0.11,g=0.20,b=0.27},local_to_world(pid,L.board_x,1.85,0.96),
-    {3.90,0.04,0.14},seat_rotation(pid),
+    {r=0.11,g=0.20,b=0.27},local_to_world(pid,L.board_x,L.header_dz,0.96),
+    L.header_scale,seat_rotation(pid),
     {locked=true,interactable=false,label="JOGADOR "..string.upper(pid).."  |  SEU TABULEIRO",font_size=22})
   ensure_block(found,used,"ACTIONBAR|"..pid,"AÇÕES DE CARTA",
     "EVOLUIR | +1 MOEDA | COMPRAR 1 | CAVEIRA | 2 DANO",
@@ -3639,14 +3641,14 @@ local function add_map_zones(found,used,pid,P)
   local inventory=P.map_inventory or {}
   local map_inv_label=ascii_zone_label("map","INVENTÁRIO DE MAPAS",tostring(#inventory).." CARTAS","CLIQUE PARA LISTA COMPLETA")
   ensure_block(found,used,"MAPINVZONE|"..pid,"INVENTÁRIO DE MAPAS",map_inv_label,{r=0.19,g=0.22,b=0.33},
-    local_to_world(pid,L.map_inventory_dx,L.map_inventory_dz,1.00),{0.86,0.05,0.86},seat_rotation(pid),
+    local_to_world(pid,L.map_inventory_dx,L.map_inventory_dz,1.00),L.inv_zone,seat_rotation(pid),
     {locked=true,interactable=false,label=map_inv_label,font_size=16})
   for i,card in ipairs(inventory) do
     local cell=(i-1)%6
     local col=cell%3
     local row=math.floor(cell/3)
-    local x=L.map_inventory_dx+(col-1)*0.33
-    local z=L.map_inventory_dz+(row-0.5)*0.46
+    local x=L.map_inventory_dx+(col-1)*L.inv_pitch_x
+    local z=L.map_inventory_dz+(row-0.5)*L.inv_pitch_z
     local key="MAPINV|"..pid.."|"..tostring(card.uid)
     ensure_block(found,used,key,card.nome,"INVENTÁRIO DE MAPAS | "..card.nome,
       {r=1,g=1,b=1},local_to_world(pid,x,z,1.18),L.inventory_scale,seat_rotation(pid),
@@ -3671,14 +3673,14 @@ local function add_terrain_zones(found,used,pid,P)
   local inv=P.terrain_inventory or {}
   local inv_label=ascii_zone_label("terrain","INVENTÁRIO DE TERRENOS",tostring(#inv).." CARTAS","CLIQUE PARA LISTA COMPLETA")
   ensure_block(found,used,"TERRAININVZONE|"..pid,"INVENTÁRIO DE TERRENOS",inv_label,{r=0.38,g=0.28,b=0.14},
-    local_to_world(pid,L.terrain_inventory_x,L.terrain_inventory_dz,1.00),{0.86,0.05,0.86},seat_rotation(pid),
+    local_to_world(pid,L.terrain_inventory_x,L.terrain_inventory_dz,1.00),L.inv_zone,seat_rotation(pid),
     {locked=true,interactable=false,label=inv_label,font_size=15})
   for i,item in ipairs(inv) do
     local cell=(i-1)%6
     local col=cell%3
     local row=math.floor(cell/3)
-    local x=L.terrain_inventory_x+(col-1)*0.33
-    local z=L.terrain_inventory_dz+(row-0.5)*0.46
+    local x=L.terrain_inventory_x+(col-1)*L.inv_pitch_x
+    local z=L.terrain_inventory_dz+(row-0.5)*L.inv_pitch_z
     local ikey="TERRAININV|"..pid.."|"..tostring(item.uid)
     ensure_block(found,used,ikey,item.nome,"INVENTÁRIO DE TERRENOS | "..item.nome.." | ARRASTE PARA TERRENO ATIVO",
       {r=0.55,g=0.39,b=0.19},local_to_world(pid,x,z,1.18),L.inventory_scale,seat_rotation(pid),

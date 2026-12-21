@@ -44,10 +44,16 @@ def main(src, dst, px=22, lim=34):
     im.save(dst)
     # sobreposicoes entre pecas (exceto cartas dentro da mesma zona e pilhas de objetos)
     ov=[]
+    def fundo(m):
+        return (m.startswith("PLAYERMAT") or m.startswith("SHARED|GROUND") or m.startswith("SHARED|CENTRAL_MAT")
+                or m.startswith("TRACKBOARD") or m.startswith("FIELDBOARD") or m.startswith("ACTIONBAR")
+                or m.startswith("TRACKTITLE") or m.startswith("FIELDTITLE") or m.startswith("PLAYERHEADER"))
+    rects=[r for r in rects if not fundo(r[0])] if False else rects
     for i in range(len(rects)):
         for j in range(i+1,len(rects)):
             a=rects[i]; b=rects[j]
             ox=min(a[2],b[2])-max(a[1],b[1]); oz=min(a[4],b[4])-max(a[3],b[3])
+            if fundo(a[0]) or fundo(b[0]): continue
             if ox>0.05 and oz>0.05 and cat(a[0])!=cat(b[0]):
                 ov.append((round(ox*oz,2),a[0][:34],b[0][:34]))
     ov.sort(reverse=True)

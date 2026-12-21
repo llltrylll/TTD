@@ -179,7 +179,7 @@ for _,pid in ipairs(SEATS) do
   assert(tb.z1-th.z2>=0.08,pid..' hand and base tiles must be separated by a visible gap')
   assert(th.z1==L.mat_z_min and tb.z2==L.mat_z_max,'hand+base tiles span the board footprint')
   assert(tt.x1-tb.x2>=0.4,pid..' track tile is a separate piece beside the board (gap '..(tt.x1-tb.x2)..')')
-  assert(tb.x1==-3.8 and tb.x2==3.8 and th.x1==tb.x1,pid..' board is centred on the seat axis')
+  assert(tb.x1==L.mat_x_min and tb.x2==L.mat_x_max and th.x1==tb.x1,pid..' board is centred on the seat axis')
 end
 assert(count_memo_prefix('PLAYERMAT')==12,'3 tiles x 4 seats')
 
@@ -197,7 +197,7 @@ assert(center_mat and center_mat.tag=='Custom_Tile','shop mat missing')
 assert(#center_mat.buttons==0 and center_mat.locked and center_mat.interactable==false)
 assert(center_mat.card_data.CustomImage.ImageURL==base_url..'TBDb_Tapete_Loja_v0.5.12.png','shop mat URL')
 local cb=center_mat.getBoundsNormalized().size
-approx(cb.x,7.80,0.005,'shop mat width'); approx(cb.z,5.60,0.005,'shop mat depth')
+approx(cb.x,TBDB.SHOP_LAYOUT.mat_w,0.005,'shop mat width'); approx(cb.z,TBDB.SHOP_LAYOUT.mat_d,0.005,'shop mat depth')
 approx(center_mat.getPosition().x,0,0.001,'shop x'); approx(center_mat.getPosition().z,0,0.001,'shop z')
 local all_tiles={}
 for _,a in ipairs(SEATS) do for _,t in ipairs(TILES) do all_tiles[#all_tiles+1]={name=a..'/'..t.id,r=world_rect(mats[a][t.id])} end end
@@ -234,16 +234,19 @@ for _,pid in ipairs(SEATS) do
   -- barra de ações: só a faixa em Z é desenhada (os botões são nativos)
   local ab=local_rect(pid,by_memo('ACTIONBAR|'..pid)); local band=find_item(fixture.player,'band:02')
   approx(ab.cz,(band.z1+band.z2)/2,0.02,pid..' action band z'); approx(ab.d,band.z2-band.z1,0.03,pid..' action band depth')
-  local th=fixture.tiles.hand
-  assert(ab.cz-ab.d/2>=th.z1 and ab.cz+ab.d/2<=th.z2,pid..' action bar inside the hand tile')
+  local th=fixture.tiles.hand; local tbase=fixture.tiles.base
+  -- layout v0.5.12: barra de ações fica na faixa do tapete base (acima da mão)
+  assert(ab.cz-ab.d/2>=tbase.z1 and ab.cz+ab.d/2<=tbase.z2,pid..' action bar inside the base tile')
+  -- cabeçalho do jogador fica na borda da mesa, à frente do tapete da mão (sem sobrepor)
   local hdr=local_rect(pid,by_memo('PLAYERHEADER|'..pid))
-  assert(hdr.cz-hdr.d/2>=th.z1-0.03 and hdr.cz+hdr.d/2<=th.z2,pid..' header inside the hand tile')
+  assert(hdr.cz+hdr.d/2<=th.z1+0.001 and hdr.cz-hdr.d/2>=-0.001,pid..' header sits on the seat edge, in front of the hand tile')
   -- mão: todas as cartas ficam dentro da moldura tracejada
   local hand=find_item(fixture.player,'hand'); local n=0
   for _,o in ipairs(registry) do
     if string.sub(o.memo or '',1,#('CARD|'..pid..'|'))=='CARD|'..pid..'|' then
       local lx,lz=to_local(pid,o.getPosition().x,o.getPosition().z)
-      if math.abs(lx)<4 and lz<4 and lz>1.5 then
+      -- cartas da mão: dentro da faixa do tapete da mão (layout v0.5.12: z 0.40..2.20)
+      if math.abs(lx)<4 and lz>hand.z1-0.1 and lz<hand.z2+0.1 then
         local hr=local_rect(pid,o)
         assert(hr.cx-hr.w/2>=hand.x1-0.04 and hr.cx+hr.w/2<=hand.x2+0.04 and hr.cz-hr.d/2>=hand.z1-0.04 and hr.cz+hr.d/2<=hand.z2+0.04,
           pid..' hand card extends outside the hand frame')
