@@ -76,3 +76,9 @@ ATLAS800 (cartas com arte)
   - Manual (sem GitHub): lua TBDB_Atlas("url01 url02 ... url12 urlVerso")
   - 10 cartas/inimigos não têm arte no atlas (Hidden 2, Goo, Mystery 2, Necromancer Boss, Cryogunner Lv5, Shotgun Lv3, Fragger Lv4, Snowballer Lv2, Farm Lv4/Lv5): aparecem como bloco com o nome.
   - 23 cartas são candidatas (match_status=candidato) e podem estar com a arte errada: confira e avise.
+
+CORREÇÕES DESTA RODADA
+  - Sniper Lv1: o mapeamento apontava para o "Villan sniper lv1" (vilão). Agora é o Sniper de jogador (folha 7, casa 5), conferido na arte.
+  - Sniper Lv4: não encontrei versão de jogador no atlas (a 301 é a do vilão). Aparece como bloco com o nome até eu localizar.
+  - CLIQUE DIREITO NA CARTA DA MÃO: menu com as ações da regra. Carta de moeda: "Gerar +1 moeda" e "Comprar 1 carta do deck" (e "Causar 2 de dano bruto" no Military Base). Carta de recurso-caveira: "Usar como caveira". Torre: "Jogar no campo". Todas: "Descartar".
+  - Arrastar: não verificado no TTS real (ver LEIA-ME/relatório); se a carta voltar sozinha para a mão, me mande um vídeo curto.

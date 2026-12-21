@@ -2408,10 +2408,10 @@ local CARD_ATLAS = {
   ["scolt lv3"] = {sheet=1, slot=30, rows=7, status="confirmado"},
   ["scolt lv4"] = {sheet=10, slot=8, rows=7, status="confirmado"},
   ["scolt lv5"] = {sheet=11, slot=50, rows=7, status="confirmado"},
-  ["sniper lv1"] = {sheet=10, slot=43, rows=7, status="confirmado"},
+  ["sniper lv1"] = {sheet=7, slot=5, rows=7, status="corrigido_visual"},
   ["sniper lv2"] = {sheet=2, slot=40, rows=7, status="confirmado"},
   ["sniper lv3"] = {sheet=5, slot=35, rows=7, status="confirmado"},
-  ["sniper lv4"] = {sheet=5, slot=21, rows=7, status="confirmado"},
+  ["sniper lv4"] = {missing=true},
   ["sniper lv5"] = {sheet=5, slot=26, rows=7, status="confirmado"},
   ["soldier lv1"] = {sheet=9, slot=49, rows=7, status="confirmado"},
   ["soldier lv2"] = {sheet=11, slot=58, rows=7, status="confirmado"},
@@ -2590,6 +2590,47 @@ local function add_enemy_click(obj,status)
   end)
 end
 
+-- Menu do clique direito numa carta da mão (menu nativo do TTS). Usa as MESMAS ações dos
+-- botões da tela, então o que aparece aqui é exatamente o que a regra permite agora.
+local function hand_card_actions(pid, card)
+  local P = TBDB_G.players and TBDB_G.players[pid]
+  local items = {}
+  if not P or not card then return items end
+  if card.tipo == "recurso" then
+    if card.acao ~= "caveira" then items[#items+1] = {label="Gerar +1 moeda", run=function() return TBDB.use_resource(TBDB_G,pid,"coin") end} end
+    if card.acao == "moeda" then
+      items[#items+1] = {label="Comprar 1 carta do deck", run=function() return TBDB.use_resource(TBDB_G,pid,"draw") end}
+      if P.map == "military" then items[#items+1] = {label="Causar 2 de dano bruto (Military)", run=function() return TBDB.use_resource(TBDB_G,pid,"military_damage") end} end
+    end
+    if card.acao == "coringa" then items[#items+1] = {label="Usar como caveira", run=function() return TBDB.use_resource(TBDB_G,pid,"skull") end} end
+  elseif card.tipo == "torre" then
+    items[#items+1] = {label="Jogar no campo", run=function() return TBDB.play_selected(TBDB_G,pid) end}
+  end
+  items[#items+1] = {label="Descartar", run=function() return TBDB.discard_selected(TBDB_G,pid) end}
+  return items
+end
+
+local function add_hand_card_menu(obj, pid, uid, card)
+  pcall(function() obj.clearContextMenu() end)
+  for _,item in ipairs(hand_card_actions(pid, card)) do
+    pcall(function()
+      obj.addContextMenuItem(item.label, function(player_color)
+        if player_color ~= pid then return end
+        -- seleciona esta carta e roda a ação; erro aparece no chat do jogador
+        local function show_err(msg)
+          if TBDB.message_error then TBDB.message_error(msg, pid) else printToAll(tostring(msg), {1,0.55,0.30}) end
+        end
+        local sel_ok, sel_err = TBDB.select_hand_card(TBDB_G, pid, uid)
+        if not sel_ok then show_err(sel_err or "carta não está mais na mão"); return end
+        local ok, err = item.run()
+        if not ok then show_err(err or "ação não permitida agora") end
+        if TBDB.flush_log and TBDB_G and TBDB_G.saida then TBDB.flush_log() end
+        TBDB_UI_Sync(pid)
+      end)
+    end)
+  end
+end
+
 local function apply_card_properties(obj,key,name,description,pos,scale,rotation,opts)
   opts = opts or {}
   set_memo(obj,key)
@@ -2604,6 +2645,8 @@ local function apply_card_properties(obj,key,name,description,pos,scale,rotation
   pcall(function() obj.locked = opts.locked == true end)
   pcall(function() obj.interactable = opts.interactable ~= false end)
   clear_object_buttons(obj)
+  if opts.hand_card and opts.hand_owner then add_hand_card_menu(obj, opts.hand_owner, opts.hand_uid, opts.hand_card)
+  else pcall(function() obj.clearContextMenu() end) end
   if opts.enemy_click then add_enemy_click(obj,opts.enemy_status)
   elseif opts.deck_view then add_click_overlay(obj, 1450, 2050, "Clique para abrir o inventário e a rotação completa")
   elseif opts.selectable then add_click_overlay(obj, opts.click_width or 1450, opts.click_height or 2050, opts.click_tooltip or "Clique para selecionar esta carta") end
@@ -3459,7 +3502,8 @@ local function add_hand(found,used,pid,P)
     local x=L.hand_dx+(i-(count+1)/2)*step
     ensure_block(found,used,key,card.nome,"MÃO DE "..pid.." | "..card.nome.." | "..tostring(card.tipo),
       {r=1,g=1,b=1},local_to_world(pid,x,L.hand_dz,1.34+(i-1)*0.012),L.hand_scale,seat_rotation(pid),
-      {locked=false,interactable=true,label=card_label(card),font_size=68,card_face=true,selectable=true})
+      {locked=false,interactable=true,label=card_label(card),font_size=68,card_face=true,selectable=true,
+       hand_card=card,hand_owner=pid,hand_uid=card.uid})
   end
 end
 
@@ -4125,6 +4169,9 @@ local function flush_log()
   for _,line in ipairs(TBDB_G.saida or {}) do printToAll(line,{0.90,0.92,0.94}) end
   TBDB_G.saida={}
 end
+-- expostas para o menu de clique direito das cartas (definido antes destas funcoes)
+TBDB.message_error = message_error
+TBDB.flush_log = flush_log
 
 seated_colors=function()
   local colors=getSeatedPlayers()

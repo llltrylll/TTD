@@ -59,6 +59,9 @@ local function object(kind)
   function o.getGMNotes() return o.gmnotes or '' end
   function o.clearButtons() o.buttons={} end
   function o.createButton(v) o.buttons[#o.buttons+1]=v; return #o.buttons end
+  o.context_menu={}
+  function o.addContextMenuItem(label,fn) o.context_menu[#o.context_menu+1]={label=label,fn=fn} end
+  function o.clearContextMenu() o.context_menu={} end
   function o.getButtons() return o.buttons end
   function o.setLock(v) o.locked=v end
   function o.setVar(k,v) o[k]=v end
@@ -129,7 +132,7 @@ for name,e in pairs(A) do
     assert(TBDB.card_textured_for(name),'carta com arte deve ser texturizada: '..name)
   end
 end
-assert(textured==90 and missing==10,'expected 90 textured + 10 sem arte, got '..textured..' / '..missing)
+assert(textured==89 and missing==11,'expected 89 textured + 11 sem arte, got '..textured..' / '..missing)
 
 -- 3) CardID do TTS = folha*100 + (casa-1): unico por carta
 local ids={}
@@ -144,6 +147,9 @@ end
 -- 4) uma carta com arte real vira Card com a folha correta (e nao o bloco)
 local sample=A["carta de moeda"]
 assert(sample and sample.sheet==8 and sample.slot==38,'carta de moeda esta na folha 8, casa 38 (CSV)')
+-- sniper de jogador (nao o vilao "Villan sniper"): lv1 na folha 7 casa 5; lv4 sem versao de jogador
+assert(A["sniper lv1"].sheet==7 and A["sniper lv1"].slot==5,'sniper lv1 deve ser o de jogador (folha 7, casa 5)')
+assert(A["sniper lv4"].missing,'sniper lv4 sem versao de jogador deve ser bloco com o nome')
 -- 5) sem a folha da carta, ela nao vira textura mesmo com verso
 TBDB_G.card_sheets[sample.sheet]=""
 assert(not TBDB.card_textured_for("carta de moeda"),'sem a folha da carta, sem textura')
@@ -156,4 +162,33 @@ for i=1,12 do listing[#listing+1]={name=string.format("TBDb_Atlas800_%02d_%s.png
 local found=TBDB.auto_assets_from_listing(listing)
 for i=1,12 do assert(found.sheets[i] and string.find(found.sheets[i],"?v=abcdef12",1,true),'sheet '..i..' recognized') end
 
-print("ATLAS800 v0.5.12 PASS: 100 nomes mapeados (90 com arte + 10 sem arte), casas dentro de cada folha (10x7 / 10x3), CardID unico, folhas reconhecidas no GitHub.")
+-- 7) clique direito numa carta da mao: menu nativo com as acoes da regra (moeda, comprar, ...)
+TBDB_G.players=TBDB_G.players or {}
+TBDB_Teste4()
+local P=TBDB_G.players.White
+local moeda=nil
+for _,c in ipairs(P.hand) do if c.nome=="Carta de moeda" then moeda=c end end
+if not moeda then
+  table.insert(P.hand,TBDB.make_card_instance and TBDB.make_card_instance(TBDB_G,"Carta de moeda") or nil)
+end
+TBDB_UI_Refresh()
+local menu_obj
+for _,o in ipairs(registry) do
+  if o.memo and string.sub(o.memo,1,5)=="CARD|" and o.context_menu and #o.context_menu>0 then
+    local labels={}
+    for _,m in ipairs(o.context_menu) do labels[#labels+1]=m.label end
+    if table.concat(labels,"|"):find("moeda",1,true) then menu_obj=o break end
+  end
+end
+assert(menu_obj,'uma carta de moeda na mao deve ter menu de clique direito')
+local labels={}; for _,m in ipairs(menu_obj.context_menu) do labels[#labels+1]=m.label end
+assert(table.concat(labels,"|"):find("Gerar +1 moeda",1,true) and table.concat(labels,"|"):find("Comprar 1 carta",1,true),'carta de moeda oferece +1 moeda e comprar 1 carta: '..table.concat(labels,"|"))
+
+-- acionar "Gerar +1 moeda" pelo menu: moeda sobe e a carta sai da mao
+local coins_before=P.coins
+local nh=#P.hand
+for _,m in ipairs(menu_obj.context_menu) do if m.label=="Gerar +1 moeda" then m.fn("White") end end
+assert(P.coins==coins_before+1,'Gerar +1 moeda deve somar 1 moeda: '..tostring(coins_before)..' -> '..tostring(P.coins))
+assert(#P.hand==nh-1,'a carta usada sai da mao')
+
+print("ATLAS800 v0.5.12 PASS: 100 nomes mapeados (89 com arte + 11 sem arte), casas dentro de cada folha (10x7 / 10x3), CardID unico, folhas reconhecidas no GitHub.")

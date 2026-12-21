@@ -103,3 +103,10 @@ Antes a posição de cada tapete vinha só da zona de mão do TTS; num save com 
 - Carregamento: automático pelo GitHub (Assets/) ou manual com `TBDB_Atlas("url1 … url12 urlVerso")`.
 - Pendente: `TBDb_TableHUD_PlayerMat.png` (placa do HUD citada no guia) não veio no ZIP.
 - O campo "URL da folha de faces" da tela inicial ficou obsoleto (a folha única 10×10 não é mais usada).
+
+## Correções do Atlas800 (sniper) e menu do clique direito
+
+- **Sniper Lv1** estava apontando para o vilão (`Villan sniper lv1`, folha 10 casa 43). Corrigido para o Sniper de jogador (folha 7, casa 5), conferido visualmente. A correção fica em `CORRECOES` no `tools/gerar_atlas800.py`, para não se perder ao regenerar a tabela.
+- **Sniper Lv4**: a única entrada encontrada era o vilão (`Villan sniper lv4`, folha 5 casa 21). Sem versão de jogador, a carta aparece como bloco com o nome.
+- **Clique direito numa carta da mão**: menu nativo do TTS (`addContextMenuItem`), que chama as mesmas ações dos botões. Teste: `tests/test_atlas800_v0512.lua` (o menu aparece e "Gerar +1 moeda" soma 1 moeda e tira a carta da mão).
+- **Não verificado no TTS real:** arrastar cartas. Os botões de clique sobre as cartas continuam; se o arrasto não responder, o próximo passo é tirar esses botões e usar só o menu.

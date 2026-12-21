@@ -49,6 +49,9 @@ local function object(kind)
   function o.getGMNotes() return o.gmnotes or '' end
   function o.clearButtons() o.buttons={} end
   function o.createButton(v) o.buttons[#o.buttons+1]=v; return #o.buttons end
+  o.context_menu={}
+  function o.addContextMenuItem(label,fn) o.context_menu[#o.context_menu+1]={label=label,fn=fn} end
+  function o.clearContextMenu() o.context_menu={} end
   function o.getButtons() return o.buttons end
   function o.setLock(v) o.locked=v end
   function o.setVar(k,v) o[k]=v end

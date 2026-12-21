@@ -20,6 +20,14 @@ BEGIN = "-- BEGIN ATLAS800 (gerado por tools/gerar_atlas800.py; nao editar a mao
 END = "-- END ATLAS800"
 
 
+# Correcoes conferidas visualmente (o OCR/mapeamento automatico casou "Villan sniper" com "sniper").
+# valor: posicao global do atlas (1..800) ou None = sem versao de jogador encontrada (vira bloco com o nome).
+CORRECOES = {
+    "sniper lv1": 425,   # folha 7, casa 5: "sniper lv1" de jogador (a 673 e vilao)
+    "sniper lv4": None,  # a 301 e "Villan sniper lv4" (vilao); versao de jogador nao localizada
+}
+
+
 def rows_for(sheet):
     return 3 if sheet == 12 else 7
 
@@ -33,8 +41,13 @@ def main():
     for r in mp:
         name = r["nome_codigo"]
         slot_global = int(r["atlas_slot"])
+        if name in CORRECOES:
+            slot_global = CORRECOES[name]
+            if slot_global is None:
+                lines.append(f'  ["{name}"] = {{missing=true}},')
+                continue
         item = idx[slot_global]
-        status = r["match_status"]
+        status = "corrigido_visual" if name in CORRECOES else r["match_status"]
         if item["status"] != "ORIGINAL":
             lines.append(f'  [{name!r}] = {{missing=true}},'.replace("'", '"'))
             continue
