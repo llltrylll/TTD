@@ -134,7 +134,8 @@ local pos=by_memo('TRACKCELL|Red|36').position
 assert(pos.x<-3,'trilha de Red deve ficar do lado oeste: '..pos.x)
 
 -- 3. Com as imagens, as cartas voltam a ser Card de verdade, sem sobrar bloco
-TBDB_G.card_assets={face='https://example.invalid/f.png',back='https://example.invalid/b.png'}
+TBDB_G.card_assets={face='',back='https://example.invalid/b.png'}
+for i=1,12 do TBDB_G.card_sheets=TBDB_G.card_sheets or {}; TBDB_G.card_sheets[i]='https://example.invalid/TBDb_Atlas800_'..string.format('%02d',i)..'.png' end
 destroy=nil
 TBDB_UI_Button(Player.White,nil,'tbdb_start')
 local k3=kinds()

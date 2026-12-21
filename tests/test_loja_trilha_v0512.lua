@@ -101,7 +101,8 @@ local SOURCE=arg[1] or 'Global.lua'
 dofile(SOURCE)
 TBDB.ESCALA_PADRAO=ESC
 TBDB_G.layout_scale=ESC
-TBDB_G.card_assets={face='https://example.invalid/TBDb_CardFaces_10x10_v0511.png',back='https://example.invalid/TBDb_CardBack.png'}
+TBDB_G.card_assets={face='',back='https://example.invalid/TBDb_CardBack.png'}
+for i=1,12 do TBDB_G.card_sheets=TBDB_G.card_sheets or {}; TBDB_G.card_sheets[i]='https://example.invalid/TBDb_Atlas800_'..string.format('%02d',i)..'.png' end
 local maps={White='Military Base',Brown='Mythical Shore',Red='Western',Blue='Chaos'}
 assert(TBDB.setup_normal(TBDB_G,{'White','Brown','Red','Blue'},maps,'medio',{White='Soldier lv1',Brown='Scolt lv1',Red='Masckman lv1',Blue='Anarquista lv1'}))
 TBDB_UI_Init()
@@ -378,37 +379,39 @@ do
   local function item(name,sha) return {name=name,type='file',download_url=base..name,sha=sha} end
   local listing={item('README.md','aaaa'),item('TBDb_Tapete_Mao_v0.5.11.png','1111111122'),item('TBDb_Tapete_Mao_v0.5.12.png','2222222233'),
     item('TBDb_Tapete_Base_v0.5.12.png','3333333344'),item('TBDb_Tapete_Trilha_v0.5.12.png','4444444455'),item('TBDb_Tapete_Loja_v0.5.12.png','5555555566'),
-    item('TBDb_CardFaces_10x10.png','6666666677'),item('TBDb_CardBack.png','7777777788'),{name='sub',type='dir',download_url=''}}
+    item('TBDb_CardBack.png','7777777788'),{name='sub',type='dir',download_url=''}}
+  for n=1,12 do listing[#listing+1]=item(string.format('TBDb_Atlas800_%02d_%s.png',n,n==12 and '10x3' or '10x7'),string.format('%08d',n*11)) end
   local found=TBDB.auto_assets_from_listing(listing)
   assert(found.hand==base..'TBDb_Tapete_Mao_v0.5.12.png?v=22222222','newest version wins, sha busts the cache: '..tostring(found.hand))
-  assert(found.face==base..'TBDb_CardFaces_10x10.png?v=66666666' and found.back==base..'TBDb_CardBack.png?v=77777777')
+  assert(found.sheets[1]==base..'TBDb_Atlas800_01_10x7.png?v=00000011' and found.sheets[12]==base..'TBDb_Atlas800_12_10x3.png?v=00000132')
+  assert(found.back==base..'TBDb_CardBack.png?v=77777777')
   assert(found.shop and found.track and found.base and not found.README)
-  G.card_assets={face='',back=''}; G.auto_assets=nil
+  G.card_assets={face='',back=''}; G.card_sheets={}; G.auto_assets=nil
   assert(TBDB.auto_assets_apply(found)==true,'first application changes things')
-  assert(G.card_assets.face==found.face and G.card_assets.back==found.back,'empty card URLs are filled automatically')
+  assert(G.card_assets.back==found.back and G.card_sheets[1]==found.sheets[1] and G.card_sheets[12]==found.sheets[12],'empty sheet URLs are filled automatically')
   assert(TBDB.auto_assets_apply(found)==false,'second application is idempotent')
-  -- uma URL colocada à mão não é sobrescrita
-  G.card_assets.face='https://example.com/minha_folha.png'
-  local f2={}; for k,v in pairs(found) do f2[k]=v end; f2.face=base..'TBDb_CardFaces_10x10.png?v=99999999'
-  TBDB.auto_assets_apply(f2); assert(G.card_assets.face=='https://example.com/minha_folha.png','manual URL kept')
+  -- uma folha colocada à mão não é sobrescrita
+  G.card_sheets[1]='https://example.com/minha_folha.png'
+  local f2={sheets={},back=found.back}; for k,v in pairs(found.sheets) do f2.sheets[k]=v end; f2.sheets[1]=base..'TBDb_Atlas800_01_10x7.png?v=99999999'
+  TBDB.auto_assets_apply(f2); assert(G.card_sheets[1]=='https://example.com/minha_folha.png','manual sheet URL kept')
   -- mas o que o mecanismo preencheu é atualizado quando o arquivo muda no GitHub
-  G.card_assets.face=found.face; TBDB.auto_assets_apply(found); TBDB.auto_assets_apply(f2)
-  assert(G.card_assets.face==f2.face,'auto-filled URL follows the new file version')
+  G.card_sheets[1]=found.sheets[1]; TBDB.auto_assets_apply(found); TBDB.auto_assets_apply(f2)
+  assert(G.card_sheets[1]==f2.sheets[1],'auto-filled sheet follows the new file version')
   -- os tapetes usam as URLs automáticas (e ainda respeitam a configuração manual)
   -- chamada completa com WebRequest/JSON simulados
   local called
   WebRequest={get=function(url,cb) called=url; cb({is_error=false,text='x'}) end}
   JSON=JSON or {}; local old_decode=JSON.decode; JSON.decode=function() return listing end
-  G.card_assets={face='',back=''}; G.auto_assets={}
+  G.card_assets={face='',back=''}; G.card_sheets={}; G.auto_assets={}
   TBDB_AutoAssets()
   assert(string.find(called,'api.github.com/repos/llltrylll/TTD/contents/Assets?ref=teste-1',1,true),'queries the Assets folder listing')
-  assert(G.card_assets.face~='' and G.card_assets.back~='' and G.auto_assets.hand,'TBDB_AutoAssets applied everything')
+  assert(G.card_assets.back~='' and G.card_sheets[1]~='' and G.card_sheets[12]~='' and G.auto_assets.hand,'TBDB_AutoAssets applied everything')
   -- com a partida ativa os tapetes são refeitos já com a URL automática (?v=sha)
   local tile
   for _,o in ipairs(registry) do if o.memo=='PLAYERMAT_HAND|White' and o.card_data then tile=o end end
   assert(tile and tile.card_data.CustomImage.ImageURL==G.auto_assets.hand,'hand mat tile uses the automatic URL: '..tostring(tile and tile.card_data.CustomImage.ImageURL))
   WebRequest={get=function(url,cb) cb({is_error=true,text=''}) end}
-  G.card_assets={face='',back=''}; TBDB_AutoAssets(); assert(G.card_assets.face=='','network failure leaves manual fields untouched')
+  G.card_assets={face='',back=''}; TBDB_AutoAssets(); assert(G.card_assets.back=='','network failure leaves manual fields untouched')
   JSON.decode=old_decode; WebRequest=nil
 end
 -- 8) Rotulos visiveis: o TTS aplica a escala do objeto a posicao/tamanho do botao ("relativos ao Objeto").

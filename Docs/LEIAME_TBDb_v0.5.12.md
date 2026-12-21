@@ -93,3 +93,13 @@ A geometria é desenhada em unidades de projeto (escala 1, peças miúdas: casas
 ## Assentos fixos em cruz (corrige tapetes empilhados)
 
 Antes a posição de cada tapete vinha só da zona de mão do TTS; num save com zonas de mão perto do centro (ou viradas errado) os quatro tapetes ficavam um dentro do outro. Agora o modo padrão `auto` usa a zona de mão **só se** ela estiver no lado certo, virada para o centro e longe o bastante; caso contrário usa uma âncora fixa (White sul, Brown norte, Red oeste, Blue leste, ~28 unidades do centro na escala 2). `lua TBDB_Assentos("fixo"|"mao"|"auto")` troca o modo; `TBDB_SeatReport()` informa a origem de cada assento. Teste: `tests/test_assentos_v0512.lua` (com zonas de mão ruins, nenhum tapete se sobrepõe; no modo `mao` o teste reproduz a sobreposição).
+
+## Atlas800 (cartas com arte)
+
+- Fonte: 12 folhas PNG (`TBDb_Atlas800_01_10x7.png` … `_11_10x7.png`, `_12_10x3.png`) e `TBDb_CardBack.png`, enviadas pelo GUIA_UPLOAD_ATLAS800 (ver `Docs/atlas800/`).
+- Mapeamento: `Docs/atlas800/MAPEAMENTO_CATALOGO_100_PARA_ATLAS_800.csv` (100 nomes) e `INDICE_ATLAS_800_CARTAS.csv` (800 posições). A tabela `CARD_ATLAS` no `Global.lua` é gerada por `tools/gerar_atlas800.py`.
+- Cada carta usa a sua folha e a sua casa; o CardID do TTS é `folha*100 + (casa-1)`.
+- 90 nomes têm arte (67 confirmados, 23 candidatos a revisar). 10 não têm arte no atlas e aparecem como bloco com o nome.
+- Carregamento: automático pelo GitHub (Assets/) ou manual com `TBDB_Atlas("url1 … url12 urlVerso")`.
+- Pendente: `TBDb_TableHUD_PlayerMat.png` (placa do HUD citada no guia) não veio no ZIP.
+- O campo "URL da folha de faces" da tela inicial ficou obsoleto (a folha única 10×10 não é mais usada).

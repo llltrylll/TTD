@@ -1,0 +1,101 @@
+﻿nome_codigo;atlas_slot;indice_zero_based;sheet;slot_in_sheet;rar_index;source_title;match_status
+carta de moeda;528;527;8;38;582;Carta de moeda;confirmado
+carta de caveira;502;501;8;12;555;Caveira;confirmado
+carta de recursos;666;665;10;36;721;Recursos;confirmado
+scolt lv1;786;785;12;16;851;G Scolt lv1;confirmado
+scolt lv2;553;552;8;63;608;G Scolt lv2;confirmado
+scolt lv3;30;29;1;30;77;G Scolt lv3;confirmado
+scolt lv4;638;637;10;8;693;Scolt lv4;confirmado
+scolt lv5;750;749;11;50;815;G Scolt lv5;confirmado
+sniper lv1;673;672;10;43;728;Villan sniper lv1;confirmado
+sniper lv2;110;109;2;40;157;Sniper lv2;confirmado
+sniper lv3;315;314;5;35;366;Sniper lv3;confirmado
+sniper lv4;301;300;5;21;352;Villan sniper lv4;confirmado
+sniper lv5;306;305;5;26;357;Sniper lv5;confirmado
+soldier lv1;609;608;9;49;664;Soldier lv1;confirmado
+soldier lv2;758;757;11;58;823;Soldier lv2;confirmado
+soldier lv3;256;255;4;46;305;Soldier lv3;confirmado
+soldier lv4;360;359;6;10;412;Soldier lv4;confirmado
+soldier lv5;535;534;8;45;590;Soldier lv5;confirmado
+commander lv1;608;607;9;48;663;Commander lv1;confirmado
+commander lv2;764;763;11;64;829;Commander lv2;confirmado
+commander lv3;781;780;12;11;846;Commander lv3;confirmado
+commander lv4;415;414;6;65;467;Commander lv4;confirmado
+commander lv5;2;1;1;2;48;Commander lv5;confirmado
+masckman lv1;368;367;6;18;420;Masckman sem nível legível;candidato
+masckman lv2;731;730;11;31;796;Masckman lv2;confirmado
+masckman lv3;240;239;4;30;289;Masckman lv3;confirmado
+masckman lv4;651;650;10;21;706;Masckman nível ilegível;candidato
+masckman lv5;676;675;10;46;731;Masckman nível ilegível;candidato
+anarquista lv1;29;28;1;29;76;Anarquista lv1;confirmado
+patrol lv1;486;485;7;66;539;Patrol lv1;confirmado
+farm lv1;26;25;1;26;73;Farm lv1;confirmado
+farm lv2;156;155;3;16;205;Farm lv2;confirmado
+market lv1;730;729;11;30;795;Market sem nível legível;candidato
+shotgun lv1;761;760;11;61;826;Shotgun lv1;confirmado
+shotgun lv2;557;556;8;67;612;Shotgun nível ilegível;candidato
+enforcer lv1;482;481;7;62;535;Enforcer lv1;confirmado
+enforcer lv2;586;585;9;26;641;Enforcer lv2;confirmado
+commando lv1;697;696;10;67;753;Commando lv1;confirmado
+commando lv2;416;415;6;66;468;G Commando lv2;confirmado
+fragger lv1;556;555;8;66;611;Fragger lv1;confirmado
+fragger lv2;137;136;2;67;184;Fragger nível ilegível;candidato
+tuber lv1;174;173;3;34;223;Tuber lv1;confirmado
+scarecrow;304;303;5;24;355;Scarecrow;confirmado
+cryogunner lv1;611;610;9;51;666;Cryogunner lv1;confirmado
+cryogunner lv2;54;53;1;54;101;Cryogunner nível ilegível;candidato
+cryogunner lv3;432;431;7;12;485;Cryogunner nível ilegível;candidato
+cryogunner lv4;441;440;7;21;494;Cryogunner nível ilegível;candidato
+cryogunner lv5;791;790;12;21;;;sem correspondência confiável
+shotgun lv3;792;791;12;22;;;sem correspondência confiável
+fragger lv3;733;732;11;33;798;Fragger lv3;confirmado
+fragger lv4;793;792;12;23;;;sem correspondência confiável
+tuber lv2;499;498;8;9;552;Tuber lv2;confirmado
+patrol lv2;467;466;7;47;520;Patrol lv2;confirmado
+barraca lv1;349;348;5;69;401;Barraca lv1;confirmado
+barraca lv2;391;390;6;41;443;Barraca lv2;confirmado
+mercenary lv1;123;122;2;53;170;Mercenary lv1;confirmado
+mercenary lv2;740;739;11;40;805;Mercenary lv2;confirmado
+mercenary lv3;18;17;1;18;64;Mercenary lv3;confirmado
+snowballer lv1;154;153;3;14;203;Snowballer lv1;confirmado
+snowballer lv2;794;793;12;24;;;sem correspondência confiável
+mortal lv1;184;183;3;44;233;Mortal lv1;confirmado
+mortal lv2;365;364;6;15;417;Mortal nível ilegível;candidato
+farm lv3;334;333;5;54;385;Farm lv3;confirmado
+farm lv4;795;794;12;25;;;sem correspondência confiável
+farm lv5;796;795;12;26;;;sem correspondência confiável
+enforcer lv3;778;777;12;8;843;Enforcer lv3;confirmado
+normal;201;200;3;61;250;Normal;candidato
+speed;605;604;9;45;660;Speedy;candidato
+slow;708;707;11;8;767;Slow;confirmado
+boss 1;3;2;1;3;49;Necromancer boss;candidato
+final wave;51;50;1;51;98;Final wave;confirmado
+mystery;409;408;6;59;461;Mystery;candidato
+hidden;538;537;8;48;593;Hidden;candidato
+boss 2;736;735;11;36;801;Hidden boss 2;candidato
+lightning;470;469;7;50;523;Lightning;confirmado
+necromancer;385;384;6;35;437;Necromancer;confirmado
+summon;176;175;3;36;225;Summon;confirmado
+boss 3;422;421;7;2;474;Boss 3;candidato
+lava;354;353;6;4;406;Lava;confirmado
+petrified;353;352;6;3;405;Petrified;candidato
+hidden boss;53;52;1;53;100;Hidden boss;confirmado
+hidden 2;797;796;12;27;;;sem correspondência confiável
+boss 4;179;178;3;39;228;Boss 4;candidato
+toxic;410;409;6;60;462;Toxic;confirmado
+fire spirits;48;47;1;48;95;Fire spirits;candidato
+slime;677;676;10;47;732;Slime;confirmado
+goo;798;797;12;28;;;sem correspondência confiável
+mystery 2;799;798;12;29;;;sem correspondência confiável
+necromancer boss;800;799;12;30;;;sem correspondência confiável
+guardian;709;708;11;9;768;Guardian;candidato
+void;420;419;6;70;472;Void;confirmado
+verdun;519;518;8;29;573;Verdun;confirmado
+shrangi la;285;284;5;5;334;Shrangi La;confirmado
+mythical shore;427;426;7;7;480;Mythical Shore;confirmado
+military base;268;267;4;58;317;Military Base;confirmado
+grassy islands;94;93;2;24;141;Grassy Islands;confirmado
+western;372;371;6;22;424;Western;confirmado
+chaos;274;273;4;64;323;Chaos;candidato
+bordelands;122;121;2;52;169;Borderlands;candidato
+midnigth road;375;374;6;25;427;Midnight Road;confirmado

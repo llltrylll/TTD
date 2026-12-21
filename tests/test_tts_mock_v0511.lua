@@ -88,7 +88,8 @@ local SOURCE=arg[1] or 'Global.lua'
 dofile(SOURCE)
 TBDB.ESCALA_PADRAO=ESC
 TBDB_G.layout_scale=ESC
-TBDB_G.card_assets={face='https://example.invalid/TBDb_CardFaces_10x10_v0511.png',back='https://example.invalid/TBDb_CardBack.png'}
+TBDB_G.card_assets={face='',back='https://example.invalid/TBDb_CardBack.png'}
+for i=1,12 do TBDB_G.card_sheets=TBDB_G.card_sheets or {}; TBDB_G.card_sheets[i]='https://example.invalid/TBDb_Atlas800_'..string.format('%02d',i)..'.png' end
 local maps={White='Military Base',Brown='Mythical Shore',Red='Western',Blue='Chaos'}
 assert(TBDB.setup_normal(TBDB_G,{'White','Brown','Red','Blue'},maps,'medio',{White='Soldier lv1',Brown='Scolt lv1',Red='Masckman lv1',Blue='Anarquista lv1'}))
 TBDB_UI_Init()
@@ -123,7 +124,7 @@ assert(#enemies==15,'all 15 enemies are rendered')
 local coords={}
 for _,o in ipairs(enemies) do
   assert(o.tag=='Card','enemy visual must use its actual CustomDeck ASCII face, not a blank BlockRectangle')
-  assert(o.card_data and o.card_data.CardID and o.card_data.CustomDeck and o.card_data.CustomDeck['1'],'enemy CustomDeck must have face-sheet payload')
+  assert(o.card_data and o.card_data.CardID and o.card_data.CustomDeck and next(o.card_data.CustomDeck),'enemy CustomDeck must have face-sheet payload')
   assert(o.rotation.x==0 and o.rotation.z==0,'enemy card must lie flat')
   local pos=o.getPosition()
   local key=string.format('%.3f:%.3f:%.3f',pos.x,pos.y,pos.z)
@@ -171,11 +172,17 @@ for i,name in ipairs(enemy_catalog) do
   for _,o in ipairs(by_memo_prefix('ENEMY|White|')) do
     if o.memo=='ENEMY|White|'..tostring(enemy.uid) then rendered=o break end
   end
-  assert(rendered and rendered.tag=='Card','enemy face must resolve for '..name)
-  assert(rendered.card_data and rendered.card_data.CardID==165+i,'wrong CustomDeck cell for '..name)
-  local meta=rendered.card_data.CustomDeck['1']
-  assert(meta and meta.NumWidth==10 and meta.NumHeight==10,'enemy uses 10x10 face sheet')
-  assert(meta.FaceURL==TBDB_G.card_assets.face,'enemy uses configured face sheet URL')
+  local e=TBDB.CARD_ATLAS[string.lower(name)]
+  assert(e,'enemy has an atlas entry: '..name)
+  if e.missing then
+    assert(rendered and rendered.tag~='Card','enemy without art must render as a named block: '..name)
+  else
+    assert(rendered and rendered.tag=='Card','enemy face must resolve for '..name)
+    assert(rendered.card_data and rendered.card_data.CardID==e.sheet*100+e.slot-1,'wrong atlas cell for '..name)
+    local meta=rendered.card_data.CustomDeck[tostring(e.sheet)]
+    assert(meta and meta.NumWidth==10 and meta.NumHeight==e.rows,'enemy uses its atlas sheet 10x'..e.rows)
+    assert(meta.FaceURL==TBDB_G.card_sheets[e.sheet],'enemy uses configured sheet URL')
+  end
 end
 W.trilha=original_trail
 TBDB_UI_Refresh()

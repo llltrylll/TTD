@@ -2398,111 +2398,116 @@ end
 -- Cartas: objetos Card reais, usando CustomDeck com FaceURL e BackURL.
 -- Marcadores de zona: botões visíveis com dimensões reais (nunca 0 x 0).
 -- =====================================================================
-local CARD_FACE_INDEX = {
-  ["carta de moeda"] = 0,
-  ["carta de caveira"] = 1,
-  ["carta de recursos"] = 2,
-  ["scolt lv1"] = 3,
-  ["scolt lv2"] = 4,
-  ["scolt lv3"] = 5,
-  ["scolt lv4"] = 6,
-  ["scolt lv5"] = 7,
-  ["sniper lv1"] = 8,
-  ["sniper lv2"] = 9,
-  ["sniper lv3"] = 10,
-  ["sniper lv4"] = 11,
-  ["sniper lv5"] = 12,
-  ["soldier lv1"] = 13,
-  ["soldier lv2"] = 14,
-  ["soldier lv3"] = 15,
-  ["soldier lv4"] = 16,
-  ["soldier lv5"] = 17,
-  ["commander lv1"] = 18,
-  ["commander lv2"] = 19,
-  ["commander lv3"] = 20,
-  ["commander lv4"] = 21,
-  ["commander lv5"] = 22,
-  ["masckman lv1"] = 23,
-  ["masckman lv2"] = 24,
-  ["masckman lv3"] = 25,
-  ["masckman lv4"] = 26,
-  ["masckman lv5"] = 27,
-  ["anarquista lv1"] = 28,
-  ["patrol lv1"] = 29,
-  ["farm lv1"] = 30,
-  ["farm lv2"] = 31,
-  ["market lv1"] = 32,
-  ["shotgun lv1"] = 33,
-  ["shotgun lv2"] = 34,
-  ["enforcer lv1"] = 35,
-  ["enforcer lv2"] = 36,
-  ["commando lv1"] = 37,
-  ["commando lv2"] = 38,
-  ["fragger lv1"] = 39,
-  ["fragger lv2"] = 40,
-  ["tuber lv1"] = 41,
-  ["scarecrow"] = 42,
-  ["cryogunner lv1"] = 43,
-  ["cryogunner lv2"] = 44,
-  ["cryogunner lv3"] = 45,
-  ["cryogunner lv4"] = 46,
-  ["cryogunner lv5"] = 47,
-  ["shotgun lv3"] = 48,
-  ["fragger lv3"] = 49,
-  ["fragger lv4"] = 50,
-  ["tuber lv2"] = 51,
-  ["patrol lv2"] = 52,
-  ["barraca lv1"] = 53,
-  ["barraca lv2"] = 54,
-  ["mercenary lv1"] = 55,
-  ["mercenary lv2"] = 56,
-  ["mercenary lv3"] = 57,
-  ["snowballer lv1"] = 58,
-  ["snowballer lv2"] = 59,
-  ["mortal lv1"] = 60,
-  ["mortal lv2"] = 61,
-  ["farm lv3"] = 62,
-  ["farm lv4"] = 63,
-  ["farm lv5"] = 64,
-  ["enforcer lv3"] = 65,
-  ["normal"] = 66,
-  ["speed"] = 67,
-  ["slow"] = 68,
-  ["boss 1"] = 69,
-  ["final wave"] = 70,
-  ["mystery"] = 71,
-  ["hidden"] = 72,
-  ["boss 2"] = 73,
-  ["lightning"] = 74,
-  ["necromancer"] = 75,
-  ["summon"] = 76,
-  ["boss 3"] = 77,
-  ["lava"] = 78,
-  ["petrified"] = 79,
-  ["hidden boss"] = 80,
-  ["hidden 2"] = 81,
-  ["boss 4"] = 82,
-  ["toxic"] = 83,
-  ["fire spirits"] = 84,
-  ["slime"] = 85,
-  ["goo"] = 86,
-  ["mystery 2"] = 87,
-  ["necromancer boss"] = 88,
-  ["guardian"] = 89,
-  ["void"] = 90,
-  ["verdun"] = 91,
-  ["shrangi la"] = 92,
-  ["mythical shore"] = 93,
-  ["military base"] = 94,
-  ["grassy islands"] = 95,
-  ["western"] = 96,
-  ["chaos"] = 97,
-  ["bordelands"] = 98,
-  ["midnigth road"] = 99,
+-- BEGIN ATLAS800 (gerado por tools/gerar_atlas800.py; nao editar a mao)
+local CARD_ATLAS = {
+  ["carta de moeda"] = {sheet=8, slot=38, rows=7, status="confirmado"},
+  ["carta de caveira"] = {sheet=8, slot=12, rows=7, status="confirmado"},
+  ["carta de recursos"] = {sheet=10, slot=36, rows=7, status="confirmado"},
+  ["scolt lv1"] = {sheet=12, slot=16, rows=3, status="confirmado"},
+  ["scolt lv2"] = {sheet=8, slot=63, rows=7, status="confirmado"},
+  ["scolt lv3"] = {sheet=1, slot=30, rows=7, status="confirmado"},
+  ["scolt lv4"] = {sheet=10, slot=8, rows=7, status="confirmado"},
+  ["scolt lv5"] = {sheet=11, slot=50, rows=7, status="confirmado"},
+  ["sniper lv1"] = {sheet=10, slot=43, rows=7, status="confirmado"},
+  ["sniper lv2"] = {sheet=2, slot=40, rows=7, status="confirmado"},
+  ["sniper lv3"] = {sheet=5, slot=35, rows=7, status="confirmado"},
+  ["sniper lv4"] = {sheet=5, slot=21, rows=7, status="confirmado"},
+  ["sniper lv5"] = {sheet=5, slot=26, rows=7, status="confirmado"},
+  ["soldier lv1"] = {sheet=9, slot=49, rows=7, status="confirmado"},
+  ["soldier lv2"] = {sheet=11, slot=58, rows=7, status="confirmado"},
+  ["soldier lv3"] = {sheet=4, slot=46, rows=7, status="confirmado"},
+  ["soldier lv4"] = {sheet=6, slot=10, rows=7, status="confirmado"},
+  ["soldier lv5"] = {sheet=8, slot=45, rows=7, status="confirmado"},
+  ["commander lv1"] = {sheet=9, slot=48, rows=7, status="confirmado"},
+  ["commander lv2"] = {sheet=11, slot=64, rows=7, status="confirmado"},
+  ["commander lv3"] = {sheet=12, slot=11, rows=3, status="confirmado"},
+  ["commander lv4"] = {sheet=6, slot=65, rows=7, status="confirmado"},
+  ["commander lv5"] = {sheet=1, slot=2, rows=7, status="confirmado"},
+  ["masckman lv1"] = {sheet=6, slot=18, rows=7, status="candidato"},
+  ["masckman lv2"] = {sheet=11, slot=31, rows=7, status="confirmado"},
+  ["masckman lv3"] = {sheet=4, slot=30, rows=7, status="confirmado"},
+  ["masckman lv4"] = {sheet=10, slot=21, rows=7, status="candidato"},
+  ["masckman lv5"] = {sheet=10, slot=46, rows=7, status="candidato"},
+  ["anarquista lv1"] = {sheet=1, slot=29, rows=7, status="confirmado"},
+  ["patrol lv1"] = {sheet=7, slot=66, rows=7, status="confirmado"},
+  ["farm lv1"] = {sheet=1, slot=26, rows=7, status="confirmado"},
+  ["farm lv2"] = {sheet=3, slot=16, rows=7, status="confirmado"},
+  ["market lv1"] = {sheet=11, slot=30, rows=7, status="candidato"},
+  ["shotgun lv1"] = {sheet=11, slot=61, rows=7, status="confirmado"},
+  ["shotgun lv2"] = {sheet=8, slot=67, rows=7, status="candidato"},
+  ["enforcer lv1"] = {sheet=7, slot=62, rows=7, status="confirmado"},
+  ["enforcer lv2"] = {sheet=9, slot=26, rows=7, status="confirmado"},
+  ["commando lv1"] = {sheet=10, slot=67, rows=7, status="confirmado"},
+  ["commando lv2"] = {sheet=6, slot=66, rows=7, status="confirmado"},
+  ["fragger lv1"] = {sheet=8, slot=66, rows=7, status="confirmado"},
+  ["fragger lv2"] = {sheet=2, slot=67, rows=7, status="candidato"},
+  ["tuber lv1"] = {sheet=3, slot=34, rows=7, status="confirmado"},
+  ["scarecrow"] = {sheet=5, slot=24, rows=7, status="confirmado"},
+  ["cryogunner lv1"] = {sheet=9, slot=51, rows=7, status="confirmado"},
+  ["cryogunner lv2"] = {sheet=1, slot=54, rows=7, status="candidato"},
+  ["cryogunner lv3"] = {sheet=7, slot=12, rows=7, status="candidato"},
+  ["cryogunner lv4"] = {sheet=7, slot=21, rows=7, status="candidato"},
+  ["cryogunner lv5"] = {missing=true},
+  ["shotgun lv3"] = {missing=true},
+  ["fragger lv3"] = {sheet=11, slot=33, rows=7, status="confirmado"},
+  ["fragger lv4"] = {missing=true},
+  ["tuber lv2"] = {sheet=8, slot=9, rows=7, status="confirmado"},
+  ["patrol lv2"] = {sheet=7, slot=47, rows=7, status="confirmado"},
+  ["barraca lv1"] = {sheet=5, slot=69, rows=7, status="confirmado"},
+  ["barraca lv2"] = {sheet=6, slot=41, rows=7, status="confirmado"},
+  ["mercenary lv1"] = {sheet=2, slot=53, rows=7, status="confirmado"},
+  ["mercenary lv2"] = {sheet=11, slot=40, rows=7, status="confirmado"},
+  ["mercenary lv3"] = {sheet=1, slot=18, rows=7, status="confirmado"},
+  ["snowballer lv1"] = {sheet=3, slot=14, rows=7, status="confirmado"},
+  ["snowballer lv2"] = {missing=true},
+  ["mortal lv1"] = {sheet=3, slot=44, rows=7, status="confirmado"},
+  ["mortal lv2"] = {sheet=6, slot=15, rows=7, status="candidato"},
+  ["farm lv3"] = {sheet=5, slot=54, rows=7, status="confirmado"},
+  ["farm lv4"] = {missing=true},
+  ["farm lv5"] = {missing=true},
+  ["enforcer lv3"] = {sheet=12, slot=8, rows=3, status="confirmado"},
+  ["normal"] = {sheet=3, slot=61, rows=7, status="candidato"},
+  ["speed"] = {sheet=9, slot=45, rows=7, status="candidato"},
+  ["slow"] = {sheet=11, slot=8, rows=7, status="confirmado"},
+  ["boss 1"] = {sheet=1, slot=3, rows=7, status="candidato"},
+  ["final wave"] = {sheet=1, slot=51, rows=7, status="confirmado"},
+  ["mystery"] = {sheet=6, slot=59, rows=7, status="candidato"},
+  ["hidden"] = {sheet=8, slot=48, rows=7, status="candidato"},
+  ["boss 2"] = {sheet=11, slot=36, rows=7, status="candidato"},
+  ["lightning"] = {sheet=7, slot=50, rows=7, status="confirmado"},
+  ["necromancer"] = {sheet=6, slot=35, rows=7, status="confirmado"},
+  ["summon"] = {sheet=3, slot=36, rows=7, status="confirmado"},
+  ["boss 3"] = {sheet=7, slot=2, rows=7, status="candidato"},
+  ["lava"] = {sheet=6, slot=4, rows=7, status="confirmado"},
+  ["petrified"] = {sheet=6, slot=3, rows=7, status="candidato"},
+  ["hidden boss"] = {sheet=1, slot=53, rows=7, status="confirmado"},
+  ["hidden 2"] = {missing=true},
+  ["boss 4"] = {sheet=3, slot=39, rows=7, status="candidato"},
+  ["toxic"] = {sheet=6, slot=60, rows=7, status="confirmado"},
+  ["fire spirits"] = {sheet=1, slot=48, rows=7, status="candidato"},
+  ["slime"] = {sheet=10, slot=47, rows=7, status="confirmado"},
+  ["goo"] = {missing=true},
+  ["mystery 2"] = {missing=true},
+  ["necromancer boss"] = {missing=true},
+  ["guardian"] = {sheet=11, slot=9, rows=7, status="candidato"},
+  ["void"] = {sheet=6, slot=70, rows=7, status="confirmado"},
+  ["verdun"] = {sheet=8, slot=29, rows=7, status="confirmado"},
+  ["shrangi la"] = {sheet=5, slot=5, rows=7, status="confirmado"},
+  ["mythical shore"] = {sheet=7, slot=7, rows=7, status="confirmado"},
+  ["military base"] = {sheet=4, slot=58, rows=7, status="confirmado"},
+  ["grassy islands"] = {sheet=2, slot=24, rows=7, status="confirmado"},
+  ["western"] = {sheet=6, slot=22, rows=7, status="confirmado"},
+  ["chaos"] = {sheet=4, slot=64, rows=7, status="candidato"},
+  ["bordelands"] = {sheet=2, slot=52, rows=7, status="candidato"},
+  ["midnigth road"] = {sheet=6, slot=25, rows=7, status="confirmado"},
 }
+TBDB.CARD_ATLAS = CARD_ATLAS
+-- END ATLAS800
 
+-- Atlas800: 12 folhas (1..11 com 10x7, 12 com 10x3). Cada carta aponta para a sua folha e casa.
+-- O TTS usa CardID = folha*100 + (casa-1) e uma entrada de CustomDeck por folha.
 local CARD_SHEET_COLUMNS = 10
-local CARD_SHEET_ROWS = 10
+local CARD_SHEET_COUNT = 12
 local CARD_BASE_WIDTH = 2.50
 local CARD_BASE_HEIGHT = 3.50
 
@@ -2510,9 +2515,26 @@ local function clear_object_buttons(obj)
   pcall(function() obj.clearButtons() end)
 end
 
-local function card_index_for(name)
-  return CARD_FACE_INDEX[string.lower(tostring(name or ""))]
+local function is_http_url(v)
+  return string.match(tostring(v or ""),"^https?://%S+$") ~= nil
 end
+
+local function card_atlas_for(name)
+  local e = TBDB.CARD_ATLAS and TBDB.CARD_ATLAS[string.lower(tostring(name or ""))]
+  if not e or e.missing then return nil end
+  return e
+end
+
+-- Uma carta so vira textura se a SUA folha e o verso existem; senao vira bloco com o nome.
+local function card_textured_for(name)
+  local e = card_atlas_for(name)
+  if not e then return false end
+  local sheets = TBDB_G and TBDB_G.card_sheets or {}
+  local back = TBDB_G and TBDB_G.card_assets and TBDB_G.card_assets.back or ""
+  return is_http_url(sheets[e.sheet]) and is_http_url(back)
+end
+TBDB.card_textured_for = card_textured_for
+TBDB.card_atlas_for = card_atlas_for
 
 local function custom_card_scale(scale)
   local sx = vec_num(scale, 1, 1, 2.05)
@@ -2590,15 +2612,15 @@ end
 local function ensure_card_object(found,used,key,name,description,pos,scale,rotation,opts)
   used[key] = true
   opts = opts or {}
-  local index = card_index_for(opts.card_name or name)
-  if index == nil then
-    printToAll("TBDb: não há face cadastrada para a carta '"..tostring(opts.card_name or name).."'.",{1,0.45,0.25})
+  local entry = card_atlas_for(opts.card_name or name)
+  if entry == nil then
+    printToAll("TBDb: a carta '"..tostring(opts.card_name or name).."' não tem arte no Atlas800.",{1,0.45,0.25})
     return nil
   end
-  local assets = TBDB_G and TBDB_G.card_assets or {}
-  local face_url = tostring(assets.face or "")
-  local back_url = tostring(assets.back or "")
-  if face_url == "" or back_url == "" then return nil end
+  local sheets = TBDB_G and TBDB_G.card_sheets or {}
+  local face_url = tostring(sheets[entry.sheet] or "")
+  local back_url = tostring(TBDB_G.card_assets and TBDB_G.card_assets.back or "")
+  if not is_http_url(face_url) or not is_http_url(back_url) then return nil end
 
   local obj = found[key]
   if obj then
@@ -2623,17 +2645,17 @@ local function ensure_card_object(found,used,key,name,description,pos,scale,rota
 
   local card_scale = custom_card_scale(scale)
   local custom_deck = {
-    ["1"] = {
+    [tostring(entry.sheet)] = {
       FaceURL=face_url,
       BackURL=back_url,
       NumWidth=CARD_SHEET_COLUMNS,
-      NumHeight=CARD_SHEET_ROWS,
+      NumHeight=entry.rows,
       BackIsHidden=true,
       UniqueBack=false,
       Sideways=false,
     }
   }
-  local card_id = 100 + index
+  local card_id = entry.sheet*100 + (entry.slot - 1)
   local data = {
     Name="Card",
     Nickname=tostring(name),
@@ -2969,9 +2991,11 @@ end
 -- Sem a folha de faces e o verso, as cartas viram blocos com o nome escrito
 -- (modo sem texturas): da para testar posicoes, loja, trilha e regras sem as imagens.
 local function cards_textured()
-  local assets = TBDB_G and TBDB_G.card_assets or {}
-  local function ok(v) return string.match(tostring(v or ""),"^https?://%S+$")~=nil end
-  return ok(assets.face) and ok(assets.back)
+  -- pelo menos uma folha do Atlas800 e o verso; cada carta ainda confere a sua folha
+  local sheets = TBDB_G and TBDB_G.card_sheets or {}
+  local any = false
+  for i=1,CARD_SHEET_COUNT do if is_http_url(sheets[i]) then any = true break end end
+  return any and is_http_url(TBDB_G and TBDB_G.card_assets and TBDB_G.card_assets.back or "")
 end
 
 TBDB.FLAT_PREFIXES = {"TRACKBOARD|","TRACKCELL|","TRACKTITLE|","FIELDBOARD|","FIELDTITLE|","FIELDCELL|","ACTIONBAR|",
@@ -2989,7 +3013,7 @@ local function ensure_block(found, used, key, name, description, color, pos, sca
     scale = {vec_num(scale,"x",1,1)*S, vec_num(scale,"y",2,0.05), vec_num(scale,"z",3,1)*S}
   end
   if opts.card_face then
-    if cards_textured() then
+    if card_textured_for(opts.card_name or name) then
       return ensure_card_object(found,used,key,name,description,pos,scale,rotation,opts)
     end
     -- modo sem texturas: bloco com o nome da carta
@@ -4018,7 +4042,7 @@ function TBDB_UI_Init()
     pcall(function() UI.setValue("tbdb_face_url",assets.face or "") end)
     pcall(function() UI.setValue("tbdb_back_url",assets.back or "") end)
     local active=TBDB_G.setup and #(TBDB_G.ordem or {})>0 and next(TBDB_G.players or {})~=nil
-    local assets_ready=valid_asset_url(assets.face) and valid_asset_url(assets.back)
+    local assets_ready=cards_textured() and valid_asset_url(assets.back)
     if active then
       pcall(function() UI.hide("tbdb_setup_panel") end)
       pcall(function() UI.show("tbdb_hud_panel") end)
@@ -4206,8 +4230,8 @@ local function run_ui_action(pid,id,player)
     -- Do not depend on UI.getValue for InputField contents.
     TBDB_G.card_assets.face=tostring(TBDB_G.card_assets.face or "")
     TBDB_G.card_assets.back=tostring(TBDB_G.card_assets.back or "")
-    if not (valid_asset_url(TBDB_G.card_assets.face) and valid_asset_url(TBDB_G.card_assets.back)) then
-      printToAll("TBDb: sem folha de faces/verso em Assets/ -> MODO SEM TEXTURAS (cartas viram blocos com o nome). Envie TBDb_CardFaces_10x10.png e TBDb_CardBack.png para Assets/ e clique em APLICAR VISUAIS para ver as cartas.",{1,0.85,0.3})
+    if not cards_textured() then
+      printToAll("TBDb: faltam folhas do Atlas800 ou o verso -> MODO SEM TEXTURAS (cartas viram blocos com o nome). Envie TBDb_Atlas800_01..12 e TBDb_CardBack para Assets/ ou use TBDB_Atlas(\"url1 ... url12 urlVerso\") no console, depois clique em APLICAR VISUAIS.",{1,0.85,0.3})
     end
     local active_game=TBDB_G.setup and #(TBDB_G.ordem or {})>0 and next(TBDB_G.players or {})~=nil
     if active_game then
@@ -4555,6 +4579,7 @@ local function tbdb_prepare_state(state)
   state.card_assets = state.card_assets or {face="", back=""}
   state.card_assets.face = tostring(state.card_assets.face or "")
   state.card_assets.back = tostring(state.card_assets.back or "")
+  state.card_sheets = type(state.card_sheets) == "table" and state.card_sheets or {}
   state.mat_assets = type(state.mat_assets) == "table" and state.mat_assets or {}
   state.auto_assets = type(state.auto_assets) == "table" and state.auto_assets or {}
   return state
@@ -4583,10 +4608,16 @@ local ASSET_ROLES = {
 -- listing: lista de {name,type,download_url,sha} como devolve a API do GitHub.
 function TBDB.auto_assets_from_listing(listing)
   local best, found = {}, {}
+  found.sheets = {}
   for _,item in ipairs(type(listing)=="table" and listing or {}) do
     local name = string.lower(tostring(item.name or ""))
     local url = tostring(item.download_url or "")
     if item.type=="file" and url~="" and (string.match(name,"%.png$") or string.match(name,"%.jpe?g$")) then
+      local n = tonumber(string.match(name,"^tbdb_atlas800_(%d+)_"))
+      if n then
+        local v=string.sub(tostring(item.sha or ""),1,8)
+        found.sheets[n] = (v~="") and (url.."?v="..v) or url
+      end
       for _,r in ipairs(ASSET_ROLES) do
         if string.find(name,r.pattern,1,true) and (not best[r.role] or name>best[r.role]) then
           best[r.role]=name
@@ -4607,7 +4638,19 @@ function TBDB.auto_assets_apply(found)
   for _,role in ipairs({"hand","base","track","shop"}) do
     if found[role] and TBDB_G.auto_assets[role]~=found[role] then TBDB_G.auto_assets[role]=found[role]; changed=true end
   end
-  for _,role in ipairs({"face","back"}) do
+  -- Folhas do Atlas800: so troca a que esta vazia ou que foi preenchida automaticamente antes.
+  local sheets = found.sheets or {}
+  TBDB_G.card_sheets = type(TBDB_G.card_sheets)=="table" and TBDB_G.card_sheets or {}
+  TBDB_G.auto_assets.sheets = type(TBDB_G.auto_assets.sheets)=="table" and TBDB_G.auto_assets.sheets or {}
+  for i=1,CARD_SHEET_COUNT do
+    local current = tostring(TBDB_G.card_sheets[i] or "")
+    local previous = tostring(TBDB_G.auto_assets.sheets[i] or "")
+    if sheets[i] then
+      if (current=="" or current==previous) and current~=sheets[i] then TBDB_G.card_sheets[i]=sheets[i]; changed=true end
+      TBDB_G.auto_assets.sheets[i]=sheets[i]
+    end
+  end
+  for _,role in ipairs({"back"}) do
     local current=tostring(TBDB_G.card_assets[role] or "")
     local previous=tostring(TBDB_G.auto_assets[role] or "")
     -- só substitui o que está vazio ou o que foi preenchido por este mesmo mecanismo
@@ -4617,6 +4660,22 @@ function TBDB.auto_assets_apply(found)
     if found[role] then TBDB_G.auto_assets[role]=found[role] end
   end
   return changed
+end
+
+-- Atlas800 sem GitHub: lua TBDB_Atlas("url1 url2 ... url12 urlVerso")  (12 folhas, na ordem 01..12, e o verso)
+function TBDB_Atlas(texto)
+  local urls = {}
+  for u in string.gmatch(tostring(texto or ""), "%S+") do urls[#urls+1] = (string.gsub(u, ",$", "")) end
+  if #urls < CARD_SHEET_COUNT then
+    printToAll("TBDb: informe as 12 URLs das folhas (na ordem 01..12) e, opcionalmente, a do verso no fim.",{1,0.75,0.3})
+    return
+  end
+  TBDB_G.card_sheets = {}
+  for i=1,CARD_SHEET_COUNT do TBDB_G.card_sheets[i] = urls[i] end
+  if urls[CARD_SHEET_COUNT+1] then TBDB_G.card_assets.back = urls[CARD_SHEET_COUNT+1] end
+  destroy_visuals()
+  TBDB_UI_Refresh()
+  printToAll("TBDb: Atlas800 configurado ("..CARD_SHEET_COUNT.." folhas"..(urls[CARD_SHEET_COUNT+1] and " + verso" or "")..").",{0.55,1,0.65})
 end
 
 function TBDB_AutoAssets()
@@ -4637,7 +4696,8 @@ function TBDB_AutoAssets()
     pcall(function() UI.setValue("tbdb_face_url",assets.face or "") end)
     pcall(function() UI.setValue("tbdb_back_url",assets.back or "") end)
     local missing={}
-    if not found.face then missing[#missing+1]="TBDb_CardFaces_10x10.png" end
+    local nsheets=0; for i=1,CARD_SHEET_COUNT do if found.sheets and found.sheets[i] then nsheets=nsheets+1 end end
+    if nsheets<CARD_SHEET_COUNT then missing[#missing+1]="TBDb_Atlas800_01..12 ("..nsheets.."/12 encontradas)" end
     if not found.back then missing[#missing+1]="TBDb_CardBack.png" end
     if #missing>0 then
       printToAll("TBDb: assets automáticos: "..n.." arquivo(s). Faltam em Assets/: "..table.concat(missing,", ").." (ou cole as URLs na tela inicial).",{1,0.75,0.3})
